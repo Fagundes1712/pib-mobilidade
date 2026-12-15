@@ -1,0 +1,70 @@
+---
+import { X } from '@lucide/astro'
+const path = Astro.url.pathname.replace(/\/$/, '') || '/'
+const showNotice = path === '/' || path.startsWith('/conteudos/')
+---
+{showNotice && <aside id="cookie-note" aria-labelledby="cookie-title" class="no-print" hidden>
+  <h2 id="cookie-title">Sua privacidade</h2>
+  <p>Usamos recursos essenciais para o site funcionar. Você escolhe se permite medir o uso das páginas.</p>
+  <div class="pref-actions">
+    <button type="button" data-choice="no">Recusar opcionais</button>
+    <button type="button" data-choice="yes">Aceitar opcionais</button>
+  </div>
+  <button type="button" class="pref-link" data-manage>Gerenciar preferências</button>
+  <p class="pref-status" role="status"></p>
+</aside>}
+<dialog id="privacy-panel" aria-labelledby="privacy-heading" class="no-print">
+  <div class="pref-heading">
+    <h2 id="privacy-heading" tabindex="-1" autofocus>Preferências de privacidade</h2>
+    <button type="button" id="close-privacy" aria-label="Fechar preferências"><X aria-hidden="true"/></button>
+  </div>
+  <p>Você pode alterar sua escolha a qualquer momento. <a href="/privacidade">Ler o aviso de privacidade</a></p>
+  <div class="pref-option">
+    <strong>Recursos essenciais</strong>
+    <p>Protegem os formulários e lembram esta escolha. Permanecem ativos.</p>
+  </div>
+  <div class="pref-option">
+    <label><input type="checkbox" id="privacy-measure"/> Medição de uso</label>
+    <p>Conta visitas e interações no próprio site. Exclui os termos pesquisados, valores do simulador e dados de contato.</p>
+  </div>
+  <div class="pref-actions">
+    <button type="button" data-choice="no">Recusar opcionais</button>
+    <button type="button" data-choice="yes">Aceitar opcionais</button>
+  </div>
+  <button type="button" class="btn dark" id="save-privacy">Salvar escolhas</button>
+  <p class="pref-status" role="status"></p>
+</dialog>
+<span class="sr-only" id="choice-feedback" role="status"></span>
+<script>
+  import './preferences'
+</script>
+<style>
+  #cookie-note,#privacy-panel{box-sizing:border-box;padding:24px;border:0;line-height:1.45;font-size:1rem;box-shadow:0 8px 38px #0002}
+  #cookie-note{background:var(--coal);color:white;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);align-items:center;gap:12px 28px;padding:28px max(24px,calc((100vw - 1200px)/2))}
+  #cookie-note[hidden]{display:none}
+  #cookie-note h2{grid-column:1;grid-row:1}
+  #cookie-note p:not(.pref-status){grid-column:1;grid-row:2}
+  #cookie-note .pref-actions{grid-column:2;grid-row:1;margin-top:0}
+  #cookie-note .pref-link{grid-column:2;grid-row:2}
+  #cookie-note h2,#privacy-panel h2{font-size:1.35rem;letter-spacing:-.02em}
+  #cookie-note p,#privacy-panel p{margin-top:12px}
+  .pref-actions{display:grid;gap:8px;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))}
+  .pref-actions button,.pref-link{font-size:.9375rem;min-height:44px;width:100%;padding:8px;border:1px solid currentColor;border-radius:4px;line-height:1.3;font-weight:550}
+  .pref-link{border:0;text-decoration:underline;text-underline-offset:4px;margin-top:5px}
+  .pref-actions button:hover,.pref-link:hover{color:var(--coal);background:var(--gold)}
+  #privacy-panel{max-height:calc(100dvh - 32px);width:min(500px,calc(100% - 32px));margin:auto;color:var(--ink);border-radius:10px;overscroll-behavior:contain}
+  #privacy-panel::backdrop{background:#1119}
+  .pref-heading{display:flex;gap:14px;align-items:center;justify-content:space-between}
+  .pref-heading button{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--paper-2)}
+  .pref-option{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+  .pref-option p{font-size:.93rem;color:var(--muted)}
+  .pref-option label{display:flex;align-items:center;gap:12px;font-weight:600;min-height:44px;cursor:pointer}
+  .pref-option input{width:22px;height:22px;accent-color:var(--teal)}
+  #save-privacy{width:100%;margin-top:10px}
+  .pref-status:empty{display:none}
+  @media(max-width:767px){
+    #cookie-note{display:block;padding:24px}
+    #cookie-note .pref-actions{margin-top:16px}
+  }
+  @media(forced-colors:active){#cookie-note,#privacy-panel{outline:2px solid}}
+</style>

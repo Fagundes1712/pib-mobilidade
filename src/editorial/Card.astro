@@ -1,0 +1,84 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import { themes, type Guide } from './catalog';
+interface Props { guide: Guide; measured?: boolean; summary?: boolean }
+const { guide, measured, summary } = Astro.props;
+const ref = (name: string) => measured ? 'E.' + name : undefined;
+const isGate = guide.theme === 'sobre-estadia';
+const mask = 'recorte-' + guide.theme;
+---
+<a href={'/conteudos/' + guide.slug} class="card" data-ref={ref('card')} data-slug={guide.slug}>
+  <div class="crop" data-ref={ref('imgBox')} aria-hidden="true">
+    <picture>
+      <source type="image/avif" srcset={'/images/' + guide.thumbnail + '.avif'} />
+      <img src={'/images/' + guide.thumbnail + '.webp'} loading="lazy" decoding="async"
+      width="620" height="620" alt="" data-ref={ref('cmsImg')}/>
+    </picture>
+    <svg viewBox="0 0 620 620" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <clipPath id={mask}>
+          {isGate ?
+            <path clip-rule="evenodd" d="M68 46H590V579H68Z M150 157L330 157L396 232V267H420L434 329V450L362 482L156 490Z"/> :
+            <path clip-rule="evenodd" d="M0 0H620V620H0Z M192 357L270 333L507 407L514 517L435 528L190 473Z"/>}
+        </clipPath>
+      </defs>
+      {guide.theme === 'contratos' ? (
+        <g stroke="currentColor" stroke-width="8" fill="none" clip-path={'url(#' + mask + ')'}>
+          {[0,1,2,3,4].map(i => (
+            <path d={'M' + (120 + i*100) + ' 620V530L' + (190 + i*65) + ' 438V' + (300-i*29) + 'm-17 17 17-17 17 17'}/>
+          ))}
+        </g>
+      ) : (
+        <g fill="none" stroke="currentColor" stroke-width="4" clip-path={isGate ? 'url(#' + mask + ')' : undefined}>
+          {[0,1,2,3,4,5].map(i => (
+            <path transform={'translate(' + (i*14) + ' ' + (i*20) + ')'}
+              d="M-160 491Q65 -30 336 261T695 -30" />
+          ))}
+        </g>
+      )}
+    </svg>
+  </div>
+  <div class="card-body" data-ref={ref('cardText')}>
+    <span class="label" data-ref={ref('badge')}>{themes[guide.theme]}</span>
+    <h3 data-ref={ref('cardTitle')}>{guide.title}</h3>
+    {summary && <p>{guide.description}</p>}
+    <span class="more" data-ref={ref('action')}>{guide.action}<ArrowRight size={18} aria-hidden="true"/></span>
+  </div>
+</a>
+<style>
+  .card { color: white; text-decoration: none; min-width: 0 }
+  .crop { position: relative }
+  .crop img { filter: grayscale(1) }
+  .crop svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--gold);
+    transition: transform .35s ease;
+  }
+  .label { text-transform: uppercase; font-family: var(--display); overflow-wrap: anywhere }
+  .card-body { overflow-wrap: anywhere }
+  .card-body p { color: var(--light) }
+  .more {
+    margin-top: auto;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    font-weight: 600;
+    line-height: 1.75;
+    transition: color .2s ease;
+  }
+  .more :global(svg) { flex: none }
+  h3:has(+ .more) { margin-bottom: 1.4em }
+  @media (width < 768px) {
+    h3:has(+ .more) { margin-bottom: 2rem }
+  }
+  @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+    .card:hover .crop svg { transform: scale(1.05) }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .crop svg, .more { transition: none }
+  }
+</style>

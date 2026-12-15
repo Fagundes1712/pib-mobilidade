@@ -1,0 +1,12 @@
+---
+import Document from '../layouts/Document.astro';
+const sections = [
+  ['navegacao','Navegar pelo teclado','Use Tab para avançar e Shift + Tab para voltar. O primeiro link permite ir direto ao conteúdo. Enter abre os links. No menu principal, Enter ou Espaço expande um grupo e Escape fecha o painel.', 'Na busca, digite o assunto e pressione Enter. Se preferir percorrer todos os assuntos, abra a página de busca e use os títulos e links do índice.'],
+  ['movimento','Ajustar leitura e movimento','Aumente o zoom pelo navegador. O conteúdo se reorganiza em telas estreitas. A faixa de etapas tem controle de pausa e respeita a preferência de movimento reduzido do dispositivo. Use as setas do carrossel para avançar e voltar no exemplo.'],
+  ['contas','Consultar as contas','No exemplo, as cifras aparecem em texto e em tabela. Cada linha identifica a cobrança e a fonte. Use os botões de cenário para consultar a conta com outra evidência. A versão para impressão inclui as premissas da simulação.'],
+  ['barreira','Descrever uma barreira','Se encontrar uma dificuldade, anote a página, a ação que tentou executar, o navegador e a tecnologia assistiva usada. Evite incluir dados pessoais ou financeiros. Esta instalação local ainda não possui um canal de atendimento externo.'],
+]
+---
+<Document title="Acessibilidade" heading="Acessibilidade na Bordak" category="Guia de navegação" description="Orientações para explorar os conteúdos, navegar pelo teclado e consultar a auditoria no formato mais adequado para você." {sections}>
+  <a class="more" href="/busca">Percorrer o índice do site →</a>
+</Document>

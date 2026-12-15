@@ -1,0 +1,66 @@
+---
+import Layout from '../layouts/Layout.astro'
+import RequestForm from '../commercial/RequestForm.astro'
+import {notice} from '../commercial/catalog.mjs'
+---
+<Layout title="Aviso de privacidade" description="Entenda como o site da Bordak trata dados, controle a medição de uso e consulte o funcionamento do registro local." noindex>
+  <article class="wrap inner privacy">
+    <header>
+      <p class="eyebrow">Bordak · versão {notice}</p>
+      <h1>Aviso de privacidade</h1>
+      <p class="lead">Nesta instalação, os formulários gravam dados no servidor deste computador. Use somente informações fictícias. Nenhum dado é enviado a provedores comerciais, de e-mail ou publicidade.</p>
+    </header>
+    <nav aria-label="Neste aviso">
+      <a href="#dados">Dados e finalidades</a>
+      <a href="#preferencias">Preferências</a>
+      <a href="#direitos">Solicitações</a>
+    </nav>
+    <section id="dados">
+      <h2>Dados e finalidades</h2>
+      <h3>Leitura e ferramentas</h3>
+      <p>O site processa a busca e os cálculos da simulação no navegador. Os termos pesquisados e os valores digitados ficam fora dos registros de uso. Se você escolher compartilhar uma matéria, o serviço selecionado poderá receber o endereço da página e processar sua visita segundo as regras dele.</p>
+      <h3>Diagnóstico</h3>
+      <p>O formulário registra nome, e-mail, empresa e área de atuação para organizar o pedido. As faixas de embarques e a prioridade são opcionais. O formulário não aceita anexos. Os dados ficam cifrados no servidor local por até 90 dias, com exclusão na rotina de manutenção. Não há triagem comercial, envio de mensagens nem agendamento automático nesta instalação.</p>
+      <h3>Inscrição editorial</h3>
+      <p>O pedido de diagnóstico não autoriza comunicações editoriais. O envio de guias por e-mail está desativado. O fluxo de confirmação e retirada usa códigos separados. A confirmação expira em 24 horas. O cancelamento interrompe a permissão de envio e conserva apenas um identificador protegido para respeitar a escolha.</p>
+      <h3>Recursos essenciais</h3>
+      <p>Um recibo de envio pode permanecer no navegador por até 90 segundos. A preferência de privacidade é registrada por até 180 dias. Uma recusa fica também no navegador para valer mesmo sem conexão. Para limitar repetições, o servidor trata identificadores protegidos de requisição por até 48 horas. A auditoria técnica local guarda ações sem o conteúdo dos formulários por até 180 dias.</p>
+    </section>
+    <section id="preferencias">
+      <h2>Preferências de privacidade</h2>
+      <p>A medição opcional conta visualizações, interações e etapas de uso. O site não envia esses eventos antes da sua autorização. Ao aceitar, um identificador de sessão expira após 30 minutos de inatividade. O servidor local descarta os eventos brutos após 30 dias.</p>
+      <p>Você pode recusar ou retirar sua permissão sem perder acesso ao conteúdo ou ao formulário. A retirada interrompe a medição neste navegador e, se necessário, volta a ser enviada quando a conexão retornar.</p>
+      <div class="pref-area">
+        <p id="privacy-state" role="status">Medição de uso desativada.</p>
+        <button type="button" class="btn" data-manage id="privacy-open" hidden>Gerenciar preferências</button>
+        <noscript>
+          <p>Sem JavaScript, a medição permanece desligada. Escolha sua preferência para quando os scripts voltarem a funcionar.</p>
+          <form method="post" id="form-preferencias" action="/api/v1/preferencias">
+            <input type="hidden" name="aviso" value={notice}/>
+            <button class="btn outline" name="medicao" value="false">Recusar opcionais</button>
+            <button class="btn outline" name="medicao" value="true">Aceitar opcionais</button>
+          </form>
+        </noscript>
+      </div>
+    </section>
+    <section id="direitos">
+      <h2>Solicitações sobre dados</h2>
+      <p>O formulário registra localmente a categoria da solicitação e um e-mail fictício por até 90 dias. Nenhum dado é revelado, corrigido ou excluído apenas com esse endereço. Um atendimento real exige validação da identidade por um canal seguro.</p>
+      <p>Esta instalação não recebe pedidos oficiais. A identificação do controlador, o canal de atendimento e os termos aplicáveis ao tratamento de dados reais ainda dependem de confirmação.</p>
+      <p data-verified hidden class="notice" role="status">Solicitação registrada localmente. Nenhuma mensagem foi enviada.</p>
+      <RequestForm kind="privacidade"/>
+    </section>
+  </article>
+</Layout>
+<style>
+  .privacy{max-width:800px;line-height:1.68}
+  .privacy h1{margin-top:18px}
+  .privacy h2{margin-bottom:20px}
+  .privacy h3{margin-top:28px}
+  .privacy p+p,.privacy h3+p{margin-top:12px}
+  .privacy nav{display:flex;gap:8px 24px;flex-wrap:wrap;color:var(--teal);margin-top:24px}
+  .privacy nav a{min-height:44px;display:inline-grid;align-items:center;text-underline-offset:4px}
+  .privacy section{padding-top:40px;border-top:1px solid var(--line);margin-top:40px}
+  .pref-area,.notice{padding:24px;margin-top:22px;background:var(--paper-2);border-radius:8px}
+  .pref-area :global(button),.privacy :global(form){margin-top:18px}
+</style>

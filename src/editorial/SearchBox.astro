@@ -1,0 +1,206 @@
+---
+import { Search, X } from '@lucide/astro';
+
+interface Props { id: string; directory?: string }
+const { id, directory } = Astro.props;
+---
+<form role="search" aria-label="Buscar no site" class="local-search" data-track="search"
+  data-directory={directory} autocomplete="off" hidden>
+  <div class="search-input">
+    <label class="sr-only" for={id}>Pesquisar</label>
+    <input {id} type="search" maxlength="100" placeholder="Pesquisar"
+      autocomplete="off" spellcheck="false" enterkeyhint="search" aria-describedby={id + '-hint'} />
+    <button type="reset" aria-label="Limpar busca" hidden><X size={18} aria-hidden="true" /></button>
+    <button type="submit" aria-label="Buscar"><Search size={20} stroke-width={1.6} aria-hidden="true" /></button>
+  </div>
+  <p id={id + '-hint'} class="sr-only">Busque por assunto ou documento.</p>
+  <section class="matches" aria-labelledby={id + '-count'} hidden>
+    <h2 id={id + '-count'} tabindex="-1" aria-live="polite"></h2>
+    <ul role="list"></ul>
+    <button type="button" data-more hidden>Mostrar mais resultados</button>
+    <button type="button" data-retry hidden>Tentar novamente</button>
+    <a href="/conteudos" data-guides hidden>Ver guias</a>
+    {!directory && <a href="/busca">Todos os assuntos</a>}
+  </section>
+</form>
+
+<script>
+  import indexUrl from './pages.json?url';
+  import { createIndex } from './matcher.ts';
+
+  let pending: Promise<ReturnType<typeof createIndex>> | undefined;
+  function loadIndex() {
+    pending ??= fetch(indexUrl, { credentials: 'omit', signal: AbortSignal.timeout(8000) })
+      .then(async response => {
+        if (!response.ok) throw new Error('Índice indisponível.');
+        return createIndex(await response.json());
+      }).catch(error => {
+        pending = undefined;
+        throw error;
+      });
+    return pending;
+  }
+
+  function enableSearch(form: HTMLFormElement) {
+    const field = form.querySelector('input')!;
+    const reset = form.querySelector<HTMLButtonElement>('[type="reset"]')!;
+    const panel = form.querySelector('section')!;
+    const heading = form.querySelector('h2')!;
+    const list = form.querySelector('ul')!;
+    const more = form.querySelector<HTMLButtonElement>('[data-more]')!;
+    const retry = form.querySelector<HTMLButtonElement>('[data-retry]')!;
+    const guides = form.querySelector<HTMLAnchorElement>('[data-guides]')!;
+    const directory = form.dataset.directory && document.getElementById(form.dataset.directory);
+    let revision = 0;
+
+    function clear() {
+      revision++;
+      reset.hidden = !field.value;
+      panel.hidden = true;
+      if (directory) directory.hidden = false;
+      list.replaceChildren();
+      more.hidden = retry.hidden = guides.hidden = true;
+      more.onclick = null;
+    }
+
+    async function run() {
+      clear();
+      const query = field.value.trim();
+      const current = revision;
+      if (!query) {
+        field.focus();
+        return;
+      }
+      const timer = window.setTimeout(() => {
+        if (current !== revision) return;
+        panel.hidden = false;
+        heading.textContent = 'Buscando…';
+      }, 250);
+      try {
+        const { search } = await loadIndex();
+        if (current !== revision) return;
+        const results = search(query);
+        if (directory) directory.hidden = true;
+        let shown = 0;
+        function showBatch() {
+          const batch = results.slice(shown, shown + 12);
+          for (const topic of batch) {
+            const row = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = topic.href;
+            const title = document.createElement('strong');
+            title.textContent = topic.title;
+            link.append(title, topic.description);
+            row.append(link);
+            list.append(row);
+          }
+          shown += batch.length;
+          more.hidden = shown >= results.length;
+        }
+        showBatch();
+        more.onclick = () => {
+          const next = shown;
+          showBatch();
+          list.querySelectorAll('a')[next]?.focus();
+        };
+        const total = results.length;
+        heading.textContent = !total ? 'Nenhum resultado. Tente frete, contrato ou sobre-estadia.'
+          : total === 1 ? '1 resultado' : total + ' resultados';
+        guides.hidden = total > 0;
+      } catch {
+        if (current !== revision) return;
+        heading.textContent = 'Não foi possível concluir a busca.';
+        retry.hidden = false;
+        guides.hidden = false;
+      } finally {
+        window.clearTimeout(timer);
+      }
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      heading.focus();
+    }
+
+    field.addEventListener('input', clear);
+    form.addEventListener('reset', () => {
+      clear();
+      reset.hidden = true;
+    });
+    reset.addEventListener('click', () => field.focus());
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      void run();
+    });
+    retry.addEventListener('click', run);
+    form.hidden = false;
+  }
+
+  document.querySelectorAll<HTMLFormElement>('form.local-search').forEach(enableSearch);
+</script>
+
+<style>
+  .local-search { min-width: 0; position: relative; text-align: left }
+  .search-input {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    border: 1px solid var(--muted);
+    border-radius: var(--r1);
+    background: white;
+    color: var(--nav-ink);
+  }
+  .search-input:focus-within { outline: 2px solid var(--teal); outline-offset: 1px }
+  .search-input input {
+    border: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: .5rem .25rem .5rem 1rem;
+    outline: none;
+    box-shadow: none;
+    background: none;
+  }
+  .search-input input::placeholder { color: var(--muted) }
+  .search-input input::-webkit-search-cancel-button { appearance: none }
+  .search-input button { display: grid; place-items: center; flex: 0 0 44px; height: 44px }
+  .search-input button:hover { color: var(--teal); background: var(--cream) }
+  .matches { overflow-wrap: anywhere; padding: 1.25rem 0; color: var(--ink); background: white }
+  :global(.search-bar) .matches {
+    position: absolute;
+    top: calc(100% + .5rem);
+    left: 0;
+    right: 0;
+    padding: 1rem;
+    max-height: max(6rem, calc(100dvh - var(--bar) - 1.5rem));
+    overflow: auto;
+    border: 1px solid var(--line);
+    box-shadow: var(--panel-shadow);
+    overscroll-behavior: contain;
+    scroll-padding: .5rem;
+  }
+  .matches h2 { font: 600 1rem/1.5 var(--body); margin-bottom: .5rem }
+  .matches ul { padding: 0; list-style: none }
+  .matches :global(li a) {
+    display: block;
+    padding: 1rem .25rem;
+    border-top: 1px solid var(--line);
+    font-size: .9375rem;
+    text-decoration: none;
+  }
+  .matches :global(li strong) { display: block; color: var(--teal); font-size: 1rem; font-weight: 600 }
+  .matches :global(li a:hover) { background: var(--paper-2) }
+  .matches > :is(button,a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-right: 1rem;
+    color: var(--teal);
+    font-size: .9375rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: .25em;
+  }
+  @media (forced-colors: active) {
+    .search-input { border: 1px solid FieldText }
+    .search-input:focus-within { outline-color: Highlight }
+  }
+</style>

@@ -1,0 +1,182 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ProcessHero from '../../finance/ProcessHero.astro';
+import ProcessSection from '../../finance/ProcessSection.astro';
+import { ArrowRight, Plus } from '@lucide/astro';
+import { audit, reais } from '../../finance/example';
+
+const fee = audit('base').rows[0]!;
+const areas = [
+  {
+    id: 'financas',
+    title: 'Finanças',
+    intro: 'Quanto ainda precisa de explicação? Quanto voltou ao caixa?',
+    profiles: [
+      {
+        id: 'role-01', title: 'CFO', question: 'Em que documento o crédito é reconhecido?',
+        evidence: 'Conciliação entre o alerta, o ajuste do fornecedor e o lançamento no sistema oficial.',
+        example: 'Compare os três alertas da fatura com o total de créditos comprovados. No EX-01, nenhum alerta tem baixa financeira.',
+        anchor: 'evidencias', link: 'Conferir a posição da fatura',
+      },
+      {
+        id: 'role-02', title: 'Diretoria financeira', question: 'Como evitar contar o mesmo ajuste duas vezes?',
+        evidence: 'Relação de pendências por vencimento, com um identificador para cada ajuste.',
+        example: 'Uma fatura corrigida e o recibo que comprova a correção descrevem o mesmo benefício. Vincule os dois documentos à mesma linha.',
+        anchor: 'frete', link: 'Revisar o ajuste da tarifa',
+      },
+      {
+        id: 'role-03', title: 'Controladoria', question: 'O que permite refazer o cálculo no fechamento?',
+        evidence: 'Memória de cálculo com moeda, unidade, câmbio, versão da regra e trecho de origem.',
+        example: 'A diferença de US$ 120 depende da taxa prevista no contrato. Confira se ela também foi aplicada ao valor cobrado.',
+        anchor: 'frete', link: 'Refazer a conversão',
+      },
+    ],
+  },
+  {
+    id: 'logistica',
+    title: 'Logística',
+    intro: 'Quais eventos do contêiner explicam a cobrança?',
+    profiles: [
+      {
+        id: 'role-04', title: 'Diretoria de logística', question: 'Onde ficam registrados os eventos contestados?',
+        evidence: 'Cronologia de entrada e saída, prazo livre contratual e comprovante de devolução.',
+        example: 'O período no terminal dura três dias. A regra fictícia concede dois dias livres. A fatura cobra duas diárias.',
+        anchor: 'demurrage', link: 'Conferir o período no terminal',
+      },
+      {
+        id: 'role-05', title: 'Gestão de importação', question: 'Em qual sistema está o recibo de devolução?',
+        evidence: 'Lista de comprovantes por embarque, com origem, data e lacunas de documentação.',
+        example: 'Sem a data final, a diária de R$ 250 fica fora da comparação até que a equipe obtenha o recibo.',
+        anchor: 'diarias', link: 'Simular a falta do comprovante',
+      },
+      {
+        id: 'role-06', title: 'Gestão de operações', question: 'Quem resolve casos sem documento?',
+        evidence: 'Fila por prazo, valor e disponibilidade de evidências, com responsável pela próxima ação.',
+        example: 'Duas movimentações de R$ 920 têm um único registro. Logística precisa localizar o comprovante do segundo serviço.',
+        anchor: 'movimentacao', link: 'Comparar as movimentações',
+      },
+    ],
+  },
+  {
+    id: 'compras',
+    title: 'Compras',
+    intro: 'Qual versão da tarifa estava em vigor? Quem aprovou o adicional?',
+    profiles: [
+      {
+        id: 'role-07', title: 'Gestão de compras', question: 'Quais adicionais receberam autorização fora da tabela?',
+        evidence: 'Tabela por rubrica, condições comerciais e aprovações específicas de cada serviço.',
+        example: 'A segunda cobrança pode ser válida se o terminal apresentar outro serviço autorizado. O valor, sozinho, não comprova duplicidade.',
+        anchor: 'movimentacao', link: 'Ver a contraprova do terminal',
+      },
+      {
+        id: 'role-08', title: 'Diretoria de comércio exterior', question: 'Quem valida exceções contratuais?',
+        evidence: 'Contrato e aditivos com vigência, rota, prestador e alçada do aprovador.',
+        example: 'Antes de pedir uma correção de frete, confirme se um aditivo alterou a tarifa daquela rota na data do embarque.',
+        anchor: 'fontes', link: 'Examinar o contrato C1',
+      },
+    ],
+  },
+  {
+    id: 'direcao',
+    title: 'Direção',
+    intro: 'O resultado justifica ampliar o escopo para outras rotas?',
+    profiles: [
+      {
+        id: 'role-09', title: 'CEO', question: 'Quem decide a ampliação da análise?',
+        evidence: 'Critérios de expansão, custo total, cobertura da amostra e resultado incremental comprovado.',
+        example: 'Uma fatura ilustra o raciocínio. Antes de ampliar, compare o resultado com a conferência atual sobre uma amostra representativa.',
+        anchor: 'evidencias', link: 'Consultar o desfecho de cada item',
+      },
+      {
+        id: 'role-10', title: 'COO', question: 'Qual passagem de responsabilidade atrasa o fechamento?',
+        evidence: 'Linha do tempo de cada pendência, com responsável, prazo de retorno e motivo de bloqueio.',
+        example: 'Quando a data de devolução está ausente, a equipe pode concluir outras linhas enquanto aguarda o recibo.',
+        anchor: 'diarias', link: 'Identificar a pendência documental',
+      },
+      {
+        id: 'role-11', title: 'Diretoria de cadeia de suprimentos', question: 'Quais diferenças de serviço impedem comparar duas rotas?',
+        evidence: 'Base de comparação por unidade, moeda, período e cobertura dos serviços.',
+        example: 'Antes de comparar a tarifa de Xangai a Santos com outra rota, confira se ambas cobrem os mesmos serviços portuários.',
+        anchor: 'fontes', link: 'Consultar o escopo do embarque',
+      },
+    ],
+  },
+];
+---
+<Layout title="Como auditar uma fatura de frete internacional" description="Veja o papel de finanças, logística, compras e direção na conferência de tarifas, movimentações e diárias de um embarque de importação.">
+  <ProcessHero title="Como auditar uma fatura de frete internacional"
+    description="Comece pela tarifa aplicável à rota e reconstrua cada adicional. A próxima decisão depende do que o contrato permite, do que o terminal registrou e do que a empresa já pagou."
+    art="conferencia" topics={areas.map(({id, title}) => [id, title] as const)} />
+  <section class="wrap inner recheck">
+    <div>
+      <h2>O frete de Xangai a Santos</h2>
+      <p>Na simulação EX-01, a fatura supera a tarifa contratada em US$ 120. Para comparar as duas linhas em reais, usamos o câmbio fictício de R$ 5,00 por dólar. A diferença fica em análise até a verificação dos aditivos.</p>
+      <a href="/exemplo#frete">Ver a conta do frete <ArrowRight size={18} aria-hidden="true" /></a>
+    </div>
+    <table>
+      <caption>Embarque fictício · Um contêiner</caption>
+      <thead><tr><th scope="col">Origem</th><th scope="col">Tarifa</th><th scope="col">Em reais</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Contrato C1</th><td>US$ 2.400</td><td>{reais(fee.expected)}</td></tr>
+        <tr><th scope="row">Fatura F1</th><td>US$ 2.520</td><td>{reais(fee.billed)}</td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row">A conferir</th><td>US$ 120</td><td>{reais(fee.delta)}</td></tr></tfoot>
+    </table>
+  </section>
+
+  <section class="shell dark gutter slab">
+    <div class="bound coordination">
+      <h2>Quem acompanha a correção até o fechamento?</h2>
+      <p>A proposta da Bordak é acompanhar a pendência entre os sistemas da importadora. Dentro de um escopo autorizado, agentes podem reunir evidências, solicitar uma resposta e verificar o resultado. Cada equipe define suas alçadas, as decisões reservadas e o registro que comprova o desfecho.</p>
+    </div>
+  </section>
+
+  <div class="wrap inner">
+    {areas.map(({ id, title, intro, profiles }, index) => (
+      <ProcessSection {id} {title} index={index + 1}>
+        <p slot="introduction">{intro}</p>
+        {profiles.map((profile) => (
+          <details data-role={profile.id}>
+            <summary>{profile.title}<Plus size={22} aria-hidden="true" /></summary>
+            <div>
+              <h3>{profile.question}</h3>
+              <p><strong>Evidência necessária</strong> · {profile.evidence}</p>
+              <p>{profile.example}</p>
+              <a href={'/exemplo#' + profile.anchor}>{profile.link}<ArrowRight size={18} aria-hidden="true" /></a>
+            </div>
+          </details>
+        ))}
+      </ProcessSection>
+    ))}
+  </div>
+  <nav class="wrap follow" aria-label="Próximos passos">
+    <a class="btn" href="/contato">Solicitar diagnóstico <ArrowRight size={18} aria-hidden="true" /></a>
+    <a href="/metodo">Conhecer o método</a>
+    <a href="/simulador">Simular impacto</a>
+  </nav>
+</Layout>
+<style>
+  .recheck, .coordination { display: grid; grid-template-columns: 1fr 1fr; gap: 8%; align-items: center; }
+  .recheck p { margin-block: 1.2rem; color: #515254; font-size: 1.07rem; line-height: 1.6; }
+  .coordination p { color: #e1e1df; font-size: 1.1rem; line-height: 1.65; }
+  .coordination h2 { max-width: 23ch; text-wrap: balance; }
+  table { width: 100%; border-collapse: collapse; text-align: end; font-variant-numeric: tabular-nums; }
+  caption { text-align: start; padding-bottom: .75rem; color: #515254; font-size: .95rem; }
+  th, td { text-align: end; padding: 1rem .85rem; border-top: 1px solid var(--line); }
+  th:first-child { text-align: start; }
+  thead th { font-weight: 500; color: #515254; }
+  tfoot { background: var(--teal); color: white; font-weight: 600; }
+  details h3 { font-size: 1.16rem; margin-bottom: 1rem; }
+  details a, .recheck a, .follow a:not(.btn) { display: inline-flex; align-items: center; gap: .65rem; min-height: 44px; color: var(--teal); font-weight: 550; text-underline-offset: .22rem; }
+  details a { margin-top: .6rem; }
+  a svg { flex-shrink: 0; }
+  .follow { display: flex; align-items: center; gap: .75rem 1.8rem; flex-wrap: wrap; padding-bottom: clamp(2.5rem, 5vw, 5rem); }
+  @media (max-width: 820px) {
+    .recheck, .coordination { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  }
+  @media (max-width: 480px) {
+    th, td { padding: .8rem .35rem; font-size: .875rem; }
+    table { table-layout: fixed; overflow-wrap: anywhere; }
+  }
+  @media print { tfoot { color: black; } }
+</style>

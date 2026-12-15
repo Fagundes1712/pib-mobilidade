@@ -1,0 +1,12 @@
+---
+import Document from '../layouts/Document.astro';
+const sections = [
+  ['finalidade','Finalidade do conteúdo','A Bordak apresenta uma proposta de conferência financeira de importações. Os artigos, a fatura EX-01 e os cálculos usam premissas explícitas para ensinar a interpretar uma cobrança. Os exemplos não representam clientes nem resultados comerciais.'],
+  ['simulacoes','Uso dos exemplos e simulações','Confira datas, moeda, eventos, aditivos e o contrato aplicável antes de tomar uma decisão. Uma divergência calculada indica uma questão a revisar. Ela não autoriza descontos, retenções ou alterações de pagamento.', 'O retorno simulado varia com as entradas escolhidas. Use estimativas agregadas, sem informações confidenciais. Nenhum valor exibido representa preço contratado, oferta de crédito ou garantia de recuperação.'],
+  ['pedido','Limites do pedido de diagnóstico','Este ambiente grava pedidos apenas no servidor local e aceita informações fictícias para a apresentação. O registro não reserva reunião, não abre conta e não gera contratação. O uso de dados reais exige um canal aprovado e regras específicas de acesso e descarte.'],
+  ['permissoes','Autorizações e integrações','O site não acessa sistemas de gestão, envia contestações, recebe faturas nem movimenta recursos financeiros. O escopo de um eventual serviço precisa identificar as operações permitidas, as alçadas de decisão e os critérios para confirmar cada resultado.']
+]
+---
+<Document title="Termos de uso" heading="Termos de uso do site" category="Condições de utilização" description="Consulte o alcance dos materiais educativos, das ferramentas de cálculo e do registro de pedidos nesta instalação." {sections} noindex>
+  <a class="more" href="/privacidade">Consultar o aviso de privacidade →</a>
+</Document>

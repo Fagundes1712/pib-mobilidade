@@ -1,0 +1,12 @@
+---
+import Document from '../layouts/Document.astro';
+const sections = [
+  ['navegador','O que fica no navegador','Você pode consultar o exemplo, pesquisar termos e calcular o retorno sem criar uma conta. A busca compara os termos com um índice do site. O simulador faz as contas no dispositivo. Os dois funcionam sem enviar suas entradas ao servidor.', 'Ao imprimir ou salvar um PDF, escolha um destino privado. O arquivo pode incluir os números que você digitou.'],
+  ['formulario','O que o formulário registra','O pedido de diagnóstico usa campos definidos e dispensa documentos. Nesta instalação local, use dados fictícios. O servidor valida o pedido, impede repetições da mesma tentativa e mantém o registro cifrado no computador.', 'Não compartilhe senhas, tokens de sistemas, números de contas ou dados de embarques reais. Nenhum desses itens é necessário para explorar o método.'],
+  ['acesso','Antes de usar dados reais','Uma análise real exige acordo sobre a finalidade, os documentos permitidos, o prazo de retenção e quem pode consultar cada informação. O canal de transferência e as permissões precisam ser validados pela empresa antes de qualquer compartilhamento.', 'O primeiro acesso deve se limitar à leitura dos dados da operação selecionada. Qualquer permissão para escrever no ERP ou contatar um fornecedor exige autorização específica e registro do efeito esperado.'],
+  ['decisao','Quem pode decidir','A leitura de uma cláusula pode sugerir uma diferença. A decisão de contestar depende do documento aplicável, do evento e dos poderes delegados. Sem comprovação suficiente, o caso permanece pendente e deve ser encaminhado à pessoa responsável.', 'Uma integração deve permitir interromper a execução, verificar o que já ocorreu e evitar uma segunda ação quando a resposta do sistema for incerta. Esses são critérios para avaliar uma operação futura.'],
+]
+---
+<Document title="Segurança e dados" heading="Como proteger as informações de uma importação" description="Veja quais dados ficam no navegador, o que o pedido de diagnóstico registra e quais autorizações uma análise de documentos reais exige." category="Segurança e dados" {sections}>
+  <a class="more" href="/privacidade">Consultar o aviso de privacidade →</a>
+</Document>

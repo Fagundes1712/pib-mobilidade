@@ -1,0 +1,40 @@
+---
+import Layout from '../layouts/Layout.astro'
+import RequestForm from './RequestForm.astro'
+interface Props { stage:'confirmar'|'cancelar'|'concluida' }
+const {stage}=Astro.props
+const title={
+  confirmar:'Confirmar inscrição',cancelar:'Cancelar inscrição',concluida:'Preferências editoriais',
+}[stage]
+---
+<Layout title={title} description="Gerencie sua escolha de receber conteúdos sobre auditoria de fretes." noindex>
+  <section class="wrap inner editorial-choice">
+    <p class="eyebrow">Guias de auditoria de fretes</p>
+    <h1>{title}</h1>
+    {stage==='concluida'?(
+      <div>
+        <p class="lead" data-verified hidden>Sua escolha foi registrada no servidor local. Nenhum e-mail foi enviado.</p>
+        <p class="lead" data-direct>Para confirmar ou cancelar uma inscrição, use o código específico da comunicação. A abertura desta página não muda sua escolha.</p>
+        <nav aria-label="Gerenciar inscrição">
+          <a href="/newsletter/confirmar">Confirmar inscrição</a>
+          <a href="/newsletter/cancelar">Cancelar inscrição</a>
+        </nav>
+      </div>
+    ):(
+      <div>
+        {stage==='confirmar' && <p data-verified hidden>Solicitação registrada localmente.</p>}
+        <p class="lead">{stage==='confirmar'?'A confirmação exige um código de uso único, válido por 24 horas.':'Para interromper os envios editoriais, use o código de cancelamento da inscrição. A escolha não afeta solicitações de diagnóstico.'}</p>
+        <p>O envio de e-mails está desativado nesta instalação. Use somente códigos gerados no ambiente local.</p>
+        <RequestForm kind={stage==='confirmar'?'confirmacoes':'cancelamentos'}/>
+        <p>Sem acesso ao código? <a href="/privacidade#direitos">Consulte as opções de privacidade</a>.</p>
+      </div>
+    )}
+    <a class="btn outline" href="/conteudos">Ler os guias</a>
+  </section>
+</Layout>
+<style>
+  .editorial-choice{max-width:740px}
+  .editorial-choice h1{margin-top:18px}
+  .editorial-choice p+p,.editorial-choice :global(form),.editorial-choice :global(form)+p,.editorial-choice .btn,.editorial-choice nav{margin-top:24px}
+  .editorial-choice nav{display:flex;gap:12px 24px;flex-wrap:wrap}
+</style>

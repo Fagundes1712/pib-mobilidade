@@ -1,0 +1,50 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Action from '../components/Action.astro';
+import { ArrowRight } from '@lucide/astro';
+const stages = [
+  ['Definir o mandato','A importadora escolhe as rotas, os contratos e os sistemas que entram na conferência. Define também o que pode ser feito de forma autônoma e o que precisa de aprovação.'],
+  ['Acompanhar a pendência','Uma segunda cobrança aparece. O agente consulta o evento registrado, busca o comprovante e acompanha a resposta do prestador dentro do prazo combinado. Se a regra não for clara, encaminha a decisão ao responsável.'],
+  ['Verificar o desfecho','Um e-mail prometendo um crédito ainda deixa a questão em aberto. A confirmação exige o lançamento correspondente no financeiro. Se o valor for devido, o comprovante explica o encerramento.'],
+];
+---
+<Layout title="Sobre a Bordak | Operações logísticas e financeiras" description="Conheça a proposta da Bordak para importadoras que precisam acompanhar cobranças, documentos e decisões entre logística e financeiro.">
+  <section class="company shell dark gutter">
+    <div class="bound">
+      <p>Sobre a Bordak</p>
+      <h1>Da cobrança ao desfecho financeiro</h1>
+      <p class="lead">A Bordak propõe assumir a conferência de fretes e acompanhar cada pendência até que a equipe consiga verificar o resultado nos sistemas que já utiliza.</p>
+      <Action href="/exemplo" label="Ver exemplo de auditoria"/>
+    </div>
+  </section>
+  <section class="wrap inner audience">
+    <div><h2>Para quem importa com frequência</h2>
+      <p>Em uma importadora, quem recebe a cobrança pode estar longe de quem negociou a tarifa ou acompanhou a retirada do contêiner. Uma mesma taxa pode aparecer na fatura do agente e na conta do terminal.</p>
+      <p>Nosso foco são médias e grandes empresas que controlam esses gastos e têm acesso aos documentos que justificam cada pagamento. A primeira análise começa por uma rota e um tipo de cobrança recorrente.</p>
+      <a class="more" href="/solucoes/auditoria-de-fretes">Conhecer as responsabilidades de cada equipe <ArrowRight size={18} aria-hidden="true"/></a>
+    </div>
+    <img src="/images/guindaste.webp" alt="Guindaste movimentando um contêiner no porto." width="620" height="620"/>
+  </section>
+  <section class="shell plain gutter plan">
+    <div class="bound"><h2>Como a operação proposta funcionaria</h2>
+      <ol>{stages.map(([title,copy],i)=><li><span aria-hidden="true">0{i+1}</span><h3>{title}</h3><p>{copy}</p></li>)}</ol>
+      <p>O uso de agentes, o acesso a sistemas de gestão e o contato com fornecedores dependem de avaliação técnica, autorização e validação por processo. O exemplo público usa dados fictícios.</p>
+      <a class="more" href="/metodo#piloto">Como avaliar uma rota <ArrowRight size={18} aria-hidden="true"/></a>
+    </div>
+  </section>
+</Layout>
+<style>
+  .company{padding-block:clamp(56px,9vw,132px);background:linear-gradient(90deg,#212121 18%,#212121e6 48%,#21212144),image-set(url('/images/terminal.avif') type('image/avif'),url('/images/terminal.webp') type('image/webp')) center/cover}
+  h1{max-width:16ch;letter-spacing:-.025em;margin-top:1.5rem}
+  .company .lead{color:#f6f6f4;max-width:53ch;margin-bottom:2.5rem}
+  .company p:first-child{color:var(--gold);font-weight:600}
+  .audience{display:grid;grid-template-columns:1fr 1fr;gap:8%;align-items:center}
+  .audience img{width:100%;aspect-ratio:1.42;object-fit:cover;border-radius:8px}
+  .audience p,.plan p{color:var(--muted);margin-top:1.25rem;max-width:78ch}
+  .plan{background:var(--paper-2)}
+  ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin:3rem 0;padding:0}
+  li{border-top:1px solid var(--line);padding-top:1rem}
+  li span{display:block;color:var(--teal);font:600 1.8rem var(--display);margin-bottom:1.25rem}
+  .more{position:relative;min-height:44px}
+  @media(width<768px){.company{background:linear-gradient(90deg,#212121f5,#212121ba),url('/images/terminal-compacto.webp') center/cover}.audience,ol{grid-template-columns:1fr;gap:32px}}
+</style>

@@ -1,0 +1,20 @@
+---
+import Layout from '../../layouts/Layout.astro'
+---
+<Layout title="Registro de diagnóstico" description="Confira o estado do registro local do diagnóstico de fretes." noindex>
+  <section class="wrap inner">
+    <p class="eyebrow">Diagnóstico de fretes</p>
+    <h1><span data-verified hidden>Pedido registrado neste computador.</span><span data-direct>Confira seu pedido de diagnóstico</span></h1>
+    <p class="lead" data-verified hidden>O servidor local confirmou o registro. Nenhuma mensagem foi enviada e nenhuma reunião foi agendada.</p>
+    <p class="lead" data-direct>Esta página só mostra a confirmação logo após o envio. Para preservar sua privacidade, dados de pedidos anteriores não aparecem aqui.</p>
+    <div class="receipts">
+      <a href="/exemplo" class="btn">Ver exemplo de auditoria</a>
+      <a href="/contato" class="btn outline">Voltar ao formulário</a>
+    </div>
+  </section>
+</Layout>
+<style>
+  .wrap{max-width:800px}
+  h1{margin-top:18px}
+  .receipts{display:flex;gap:16px;flex-wrap:wrap;margin-top:36px}
+</style>

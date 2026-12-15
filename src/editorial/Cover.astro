@@ -1,0 +1,72 @@
+---
+import type { Guide } from './catalog';
+interface Props { guide: Guide; minutes: number }
+const { guide, minutes } = Astro.props;
+const mainArticle = guide.theme === 'custos';
+const titleLines = mainArticle ? ['Como separar', 'custo logístico', 'de diferença', 'recuperável'] : [guide.title];
+---
+<section class="shell cover" data-ref="E.cap" aria-labelledby="titulo">
+  <div class="artboard" aria-hidden="true">
+    <picture>
+      {mainArticle && <source media="(width < 768px)" srcset="/images/terminal-compacto.webp" />}
+      <source type="image/avif" srcset={'/images/' + guide.image + '.avif'} />
+      <img data-ref="E.photo" src={'/images/' + guide.image + '.webp'} alt=""
+        width={mainArticle ? 1550 : 620} height={mainArticle ? 872 : 620} fetchpriority="high" />
+    </picture>
+    <svg class="routes" viewBox="0 0 1680 946" preserveAspectRatio="xMaxYMin slice" fill="none">
+      <defs>
+        <clipPath id="linha-do-cais">
+          <path d="M0 0H1680V946H0Z M710 216L706 166L1170 160L1368 513L1395 562L1420 588L1452 620L1465 638L1448 663L1427 679L1395 691L1363 701L1337 906L954 642L843 509L785 410Z"
+            clip-rule="evenodd" />
+        </clipPath>
+      </defs>
+      <g stroke="currentColor" stroke-width="19">
+        <path d="M-60 524Q225 315 450 -84 M-64 627Q280 404 568 -96 M-52 697Q330 500 720 -70" />
+        <path d="M-83 797L85 700C660 370 671 -285 1500 -40Q1640 12 1750 160" />
+        <path d="M-40 842L180 724C730 428 759 -375 1760 252 M-34 993L381 741C803 484 1019 -108 1755 308" />
+        <path d="M271 997L642 663Q980 359 1327 345" />
+        <path d="M1249 289L1326 345L1265 409" stroke-width="33" stroke-linejoin="round" />
+        <g clip-path={mainArticle ? 'url(#linha-do-cais)' : undefined}>
+          <path d="M485 921Q1216 382 1700 518 M781 974Q1165 706 1720 610" />
+        </g>
+      </g>
+    </svg>
+    <div class="shade" data-ref="E.shade"></div>
+  </div>
+  <div class="gutter">
+    <div class="bound" data-ref="E.frame">
+      <div class="cover-copy" data-ref="E.herotext">
+        <h1 id="titulo" data-ref="E.firstTitle">{titleLines.map((line, i) => <span>{i ? ' ' : ''}{line}</span>)}</h1>
+        <p data-ref="E.subtitle">{guide.description}</p>
+        <div class="byline" data-ref="E.by">
+          <img src="/favicon.svg" width="48" height="48" alt="" data-ref="E.avatar" />
+          <div>
+            <strong data-ref="E.byName"><span itemprop="author" itemscope itemtype="https://schema.org/Organization"><span itemprop="name">Bordak</span></span> · Auditoria de fretes</strong>
+            <time data-ref="E.date" itemprop="timeRequired" datetime={'PT' + minutes + 'M'}>{minutes} min de leitura</time>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+  .artboard::after { display: none }
+  .artboard img { filter: grayscale(1) brightness(.7) }
+  .routes, .shade { position: absolute; inset: 0; width: 100%; height: 100% }
+  .routes { color: var(--gold) }
+  .shade { background: linear-gradient(90deg, #212121, rgb(22 22 22 / .6) 56%, rgb(30 30 30 / 0)) }
+  .byline { inline-size: min(18.96rem, 100%) }
+  .byline img { flex: none }
+  .byline > div { flex: 1; min-width: 0 }
+  .byline time { display: block }
+  @media (width >= 992px) { h1 span { display: block } }
+  @media (width < 992px) {
+    .shade { background: linear-gradient(90deg, #212121, rgb(31 31 31 / .65)) }
+    .byline strong { font-size: .9375rem }
+  }
+  @media (width < 768px) {
+    .byline { inline-size: min(17.465rem, 100%) }
+    .byline strong { font-size: .875rem }
+  }
+  @media (width < 480px) { .byline { inline-size: min(16.965rem, 100%) } }
+</style>

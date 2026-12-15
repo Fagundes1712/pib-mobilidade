@@ -1,0 +1,16 @@
+---
+interface Props {
+  href: string;
+  label: string;
+  compact?: boolean;
+  secondary?: boolean;
+  short?: string;
+  reference?: string;
+  position?: string;
+}
+const { href, label, compact, secondary, short, reference, position = 'body' } = Astro.props;
+---
+<a class:list={['action', { compact, secondary }]} href={href} data-ref={reference} data-track="cta" data-position={position}>
+  <span><span class="long">{label}</span>{short && <span class="short">{short}</span>}</span>
+  {!secondary && <span class="reveal-label" aria-hidden="true"><span><span class="long">{label}</span>{short && <span class="short">{short}</span>}</span></span>}
+</a>

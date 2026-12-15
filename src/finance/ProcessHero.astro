@@ -1,0 +1,42 @@
+---
+import { ArrowDown } from '@lucide/astro';
+interface Props {
+  title: string;
+  description: string;
+  art: 'tarifa' | 'conferencia';
+  topics: readonly (readonly [string, string])[];
+}
+const { title, description, art, topics } = Astro.props;
+---
+<section class="process-intro shell gutter">
+  <div class="bound">
+    <div class="opening">
+      <h1>{title}</h1>
+      <p class="lead">{description}</p>
+    </div>
+    <img src={'/images/' + art + '.svg'} alt="" width={art === 'tarifa' ? 601 : 560} height={art === 'tarifa' ? 600 : 585} fetchpriority="high" />
+    <nav aria-label="Nesta página">
+      {topics.map(([anchor, text]) => <a href={'#' + anchor}>{text}<ArrowDown size={16} aria-hidden="true" /></a>)}
+    </nav>
+  </div>
+</section>
+<style>
+  .process-intro { background: var(--paper-2); }
+  .process-intro .bound { display: grid; grid-template-columns: 1.2fr .85fr; align-items: center; gap: 0 5%; }
+  .opening { padding: clamp(2.5rem, 6vw, 5.75rem) 0; }
+  h1 { text-wrap: balance; letter-spacing: -.025em; }
+  .lead { color: #505255; max-width: 51ch; }
+  img { width: min(100%, 28rem); height: auto; justify-self: center; }
+  nav { grid-column: 1 / -1; display: flex; gap: .25rem clamp(1.5rem, 4vw, 3.5rem); flex-wrap: wrap; padding-block: 1rem; border-top: 1px solid var(--line); }
+  nav a { min-height: 44px; display: inline-flex; gap: .6rem; align-items: center; font-weight: 550; }
+  nav a:hover { text-decoration: underline; text-underline-offset: .25em; color: var(--teal); }
+  @media (max-width: 820px) {
+    .process-intro .bound { grid-template-columns: minmax(0,1fr); }
+    .opening { padding-bottom: 0; }
+    img { width: min(82%, 21rem); }
+    nav { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 1.5rem; }
+    nav a { justify-content: space-between; font-size: .95rem; }
+  }
+  @media (max-width: 375px) { nav { grid-template-columns: 1fr; } }
+  @media print { .opening { padding-block: 0; } img, nav { display: none; } .process-intro .bound { display: block; } }
+</style>

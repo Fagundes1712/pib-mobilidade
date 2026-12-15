@@ -1,0 +1,59 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SearchBox from '../editorial/SearchBox.astro';
+import { topics } from '../editorial/search.ts';
+
+const groups = [...new Set(topics.map(topic => topic.group))];
+---
+<Layout title="Buscar no site" description="Encontre informações da Bordak, exemplos de conferência de fretes e guias de importação." noindex>
+  <div class="wrap inner">
+    <h1>Buscar no site</h1>
+    <div class="lookup">
+      <p>Busque por assunto ou documento.</p>
+      <SearchBox id="pesquisa-site" directory="assuntos" />
+    </div>
+    <div id="assuntos">
+      {groups.map(group => (
+        <section>
+          <h2>{group}</h2>
+          <ul role="list">
+            {topics.filter(topic => topic.group === group).map(topic => (
+              <li>
+                <a href={topic.href}>
+                  <strong>{topic.title}</strong>
+                  <span>{topic.description}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</Layout>
+<style>
+  .lookup { max-width: 47.5rem }
+  .lookup p { margin-bottom: 1rem; color: var(--muted); font-size: 1.125rem }
+  #assuntos { margin-top: 3.5rem }
+  section {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 2fr);
+    gap: 2rem;
+    border-top: 1px solid var(--line);
+    padding-block: 2rem;
+  }
+  ul { padding: 0; list-style: none }
+  li + li { border-top: 1px solid var(--line) }
+  li a {
+    display: grid;
+    gap: .3rem;
+    padding: 1rem 0;
+    color: var(--muted);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  li:first-child a { padding-top: 0 }
+  strong { font: 600 1.25rem/1.5 var(--display); color: var(--ink) }
+  a:hover strong { color: var(--teal); text-decoration: underline; text-underline-offset: .2em }
+  @media (width < 768px) { section { grid-template-columns: 1fr; gap: 1.5rem } }
+</style>

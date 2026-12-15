@@ -1,0 +1,104 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProcessHero from '../finance/ProcessHero.astro';
+import ProcessSection from '../finance/ProcessSection.astro';
+import { ArrowRight, Plus } from '@lucide/astro';
+import { audit, reais } from '../finance/example';
+
+const base = audit('base');
+const extra = audit('extra');
+const movement = base.rows.find(line => line.id === 'movimentacao')!;
+const topics = [
+  ['fontes', 'Documentos'], ['regras', 'Cálculo'], ['revisao', 'Revisão'],
+  ['integracoes', 'Integrações'], ['piloto', 'Piloto'], ['duvidas', 'Dúvidas'],
+] as const;
+const questions = [
+  ['Posso usar meu próprio contrato aqui?', 'O exemplo usa documentos fictícios. Na primeira conversa, basta explicar o processo. A análise de material real exige um canal autorizado e regras de acesso acordadas.'],
+  ['Já conferimos tudo em planilhas. O que muda?', 'Compare o tempo para reconstruir uma cobrança. O método reúne cláusula, evento e cálculo em uma linha. Um piloto pode medir se a equipe gasta menos tempo e mantém a qualidade da revisão.'],
+  ['Uma diferença significa que posso descontar o valor?', 'A diferença é um alerta para revisão. Aditivos, condições de serviço e eventos da operação podem explicar a cobrança. A equipe responsável decide se deve contestar.'],
+  ['A IA pode aprovar uma contestação?', 'Localizar uma cláusula é uma etapa de leitura. A autoridade para agir vem da política aprovada pelo cliente. Se houver dúvida sobre o texto, a data, o destinatário ou a regra, o caso exige revisão humana.'],
+  ['Preciso trocar o ERP?', 'O ponto de partida é mapear os dados disponíveis. Formatos de exportação e integrações precisam passar por uma avaliação com a equipe de TI. A compatibilidade depende do sistema, da versão e do acesso autorizado.'],
+  ['Quanto custa e em quanto tempo começa?', 'A proposta depende dos volumes, das fontes e dos controles necessários. Escopo, preço, responsáveis e prazo precisam ser definidos antes da contratação.'],
+  ['Quando um valor conta como recuperado?', 'O crédito precisa aparecer na conciliação com uma referência única e prova de utilização ou recebimento. Ajustes anteriores ao pagamento são registrados à parte.'],
+] as const;
+---
+<Layout title="Como cruzar contratos, faturas e eventos de importação" description="Conheça o método da Bordak para conferir tarifas e eventos, identificar evidências ausentes e acompanhar um ajuste até a conciliação.">
+  <ProcessHero title="O que precisamos saber antes de analisar uma fatura?"
+    description="A rota e o período indicam qual contrato consultar. A fatura mostra a cobrança. Os registros do embarque ajudam a decidir se há motivo para pedir uma correção."
+    art="tarifa" {topics} />
+  <div class="wrap inner">
+    <ProcessSection id="fontes" index={1} title="Documentos de origem">
+      <p>Comece pelo identificador do embarque. Confirme o contêiner, a rota, o prestador, a empresa responsável pelo pagamento e a data do serviço. Localize o contrato vigente, os aditivos e a tabela de tarifas desse período.</p>
+      <p>Na fatura, preserve a descrição original, a unidade e a moeda de cada item. No terminal, localize o registro que comprova a execução. Uma mesma referência deve ligar as três fontes.</p>
+      <p>O <a href="/exemplo#fontes">embarque fictício EX-01</a> reúne o contrato C1, a fatura F1 e os eventos E1. A versão de cada documento acompanha os dados usados na conta.</p>
+    </ProcessSection>
+    <ProcessSection id="regras" index={2} title="Regras de cálculo">
+      <p>Uma ferramenta de leitura pode localizar a cláusula. Para refazer a conta, aplique a tarifa à quantidade documentada e use apenas o câmbio aprovado para a operação. Se houver duas vigências possíveis ou faltar a taxa de conversão, deixe o item em aberto.</p>
+      <div class="proof">
+        <h3>O que muda com um segundo registro?</h3>
+        <p>Na simulação, a linha F1.3 cobra mais {reais(movement.billed)}. O registro E1.a já sustenta a primeira movimentação. O contrato C1 §2 exige comprovação de cada serviço.</p>
+        <dl>
+          <div><dt>Valor a conferir na fatura original</dt><dd>{reais(base.flagged)}</dd></div>
+          <div><dt>Se o terminal comprovar outro serviço</dt><dd>{reais(extra.flagged)}</dd></div>
+          <div><dt>Crédito comprovado nos dois cenários</dt><dd>{reais(extra.confirmed)}</dd></div>
+        </dl>
+        <a href="/exemplo#movimentacao">Conferir a segunda movimentação <ArrowRight size={18} aria-hidden="true" /></a>
+      </div>
+    </ProcessSection>
+    <ProcessSection id="revisao" index={3} title="Revisão humana">
+      <p>No EX-01, logística verifica se existe outro serviço. Compras confirma a autorização e a vigência da tarifa. Finanças procura o lançamento correspondente no sistema oficial. Um pedido enviado ou uma promessa de crédito ainda exigem acompanhamento.</p>
+      <p>A proposta da Bordak é delegar a agentes as providências recorrentes que o cliente autorizar. Cada ação precisa de um responsável, limite e critério de encerramento. Uma regra ambígua, um conflito entre documentos ou uma decisão fora da alçada interrompe a execução para análise humana.</p>
+      <p>O desfecho pode ser uma correção conciliada, uma cobrança justificada ou uma pendência com motivo, prazo e responsável. Consulte <a href="/solucoes/auditoria-de-fretes">o papel de cada equipe</a>.</p>
+    </ProcessSection>
+    <ProcessSection id="integracoes" index={4} title="Condições de integração">
+      <p>Antes de abrir acessos, identifique qual sistema é a fonte oficial de cada dado. Para arquivos estruturados, valide as colunas, as unidades e a soma das linhas com o total de origem.</p>
+      <p>Para um sistema de gestão empresarial (ERP) ou de transportes (TMS), a avaliação começa pelo menor acesso de leitura necessário. A equipe de TI precisa validar o mapeamento na versão em uso. Qualquer escrita exige autorização própria e confirmação no destino.</p>
+      <p>Este site não recebe documentos operacionais. Defina o canal seguro, o prazo de retenção e o descarte antes de compartilhar uma amostra. Consulte <a href="/seguranca">Segurança e dados</a>.</p>
+    </ProcessSection>
+    <ProcessSection id="piloto" index={5} title="Como avaliar uma rota">
+      <p slot="introduction">Uma avaliação depende da disponibilidade de dados, da aprovação dos responsáveis e de condições comerciais acordadas.</p>
+      <ol>
+        <li><strong>Delimitar a análise.</strong> Escolha uma rota e uma janela de embarques. Combine quais rubricas entram, quem autoriza o acesso, quais decisões ficam reservadas e quanto custará o trabalho.</li>
+        <li><strong>Comparar a mesma amostra.</strong> Distribua os itens por prestador e tipo de cobrança. Guarde o resultado do processo atual. Revise itens com e sem alerta e peça uma segunda avaliação quando houver discordância.</li>
+        <li><strong>Medir o resultado.</strong> Compare a cobertura em reais, a proporção de alertas confirmados, as omissões da amostra e o tempo por fatura. Estabeleça um prazo para conciliar créditos e registre à parte as correções anteriores ao pagamento.</li>
+        <li><strong>Encerrar com evidência.</strong> Entregue a memória de cálculo, as exclusões, os resultados e as pendências. Avalie as metas com o cliente, registre a decisão de continuidade e comprove a devolução ou o descarte dos dados.</li>
+      </ol>
+      <p><a href="/simulador">Simular o ponto de equilíbrio</a></p>
+    </ProcessSection>
+    <ProcessSection id="duvidas" index={6} title="Antes de marcar uma conversa">
+      {questions.map(([question, answer], i) => (
+        <details data-faq={'faq-0' + (i + 1)}>
+          <summary>{question}<Plus size={22} aria-hidden="true" /></summary>
+          <div><p>{answer}</p></div>
+        </details>
+      ))}
+    </ProcessSection>
+  </div>
+  <section class="shell dark gutter slab">
+    <div class="bound closing">
+      <div>
+        <h2>Qual cobrança exige mais trabalho da sua equipe?</h2>
+        <p>Comece pela rota, pelo documento mais difícil de localizar e pela decisão que depende dele.</p>
+      </div>
+      <a class="btn" href="/contato">Solicitar diagnóstico <ArrowRight size={18} aria-hidden="true" /></a>
+    </div>
+  </section>
+  <p class="wrap version">Método Bordak · Versão 1.0 de <time datetime="2026-12-15">15 de dezembro de 2026</time>. Fontes ilustrativas C1, F1 e E1 do EX-01. A regra deve ser revista quando mudarem a vigência, a tarifa ou os eventos disponíveis.</p>
+</Layout>
+<style>
+  .proof { margin-top: 1.5rem; padding: clamp(1.3rem, 3vw, 2rem); background: var(--paper-2); border-radius: var(--r2); }
+  .proof p { margin-top: .8rem; }
+  .proof dl { margin-block: 1.3rem; font-size: .95rem; }
+  .proof dl div { display: flex; gap: .5rem 1.25rem; flex-wrap: wrap; justify-content: space-between; padding: .8rem 0; border-top: 1px solid var(--line); }
+  .proof dd { font-weight: 650; font-variant-numeric: tabular-nums; color: var(--teal); }
+  .proof a { display: inline-flex; max-width: 100%; overflow-wrap: anywhere; gap: .65rem; align-items: center; min-height: 44px; }
+  .proof a svg { flex: none; }
+  ol { padding-left: 1.3rem; margin-bottom: 1rem; }
+  li { padding-left: .5rem; }
+  li + li { margin-top: 1.3rem; }
+  li::marker { color: var(--teal); font-weight: 650; }
+  .closing { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2rem; align-items: center; }
+  .closing > div { max-width: 40rem; }
+  .closing p { color: #ddd; margin-top: 1rem; }
+  .version { font-size: .9rem; color: #525252; padding-block: 1.75rem; }
+</style>

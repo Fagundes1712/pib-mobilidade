@@ -39,3 +39,11 @@ Desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .claude/settings.local.json
+
+# Dados locais e artefatos de validação
+.local/
+.astro/
+playwright-report/
+test-results/
+.lighthouseci/
+*.sqlite*

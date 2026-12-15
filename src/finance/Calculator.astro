@@ -1,0 +1,284 @@
+---
+import { ArrowRight, Calculator, Printer, RotateCcw } from '@lucide/astro';
+import { sample, simulate, variantNames } from './roi';
+import './finance.css';
+
+const costs = [
+  ['spend', 'Despesa logística coberta', 'R$'],
+  ['fee', 'Custo mensal da análise', 'R$'],
+  ['adoption', 'Custo único de adoção', 'R$'],
+] as const;
+const extras = [
+  ['imports', 'Importações por mês', 'R$'],
+  ['shipments', 'Embarques por mês', 'un.'],
+  ['documents', 'Documentos por mês', 'un.'],
+  ['hours', 'Horas de análise por mês', 'h'],
+  ['hourly', 'Custo total por hora', 'R$'],
+] as const;
+const rates = [
+  ['flagged', 'Diferença por valor'],
+  ['recovered', 'Parcela que vira crédito'],
+  ['released', 'Tempo liberado'],
+] as const;
+const metrics = [
+  ['signal', 'Valor sinalizado'],
+  ['credit', 'Crédito incremental'],
+  ['total', 'Custo de 12 meses'],
+  ['net', 'Resultado líquido'],
+  ['roi', 'Retorno (ROI)'],
+  ['breakeven', 'Divergência de equilíbrio'],
+  ['payback', 'Retorno do investimento inicial'],
+] as const;
+const fixtures = simulate(sample).results;
+---
+<div class="finance-tool" id="roi">
+  <section class="shell dark slab gutter intro-panel">
+    <div class="bound">
+      <h1>Quanto precisa voltar para o projeto se pagar?</h1>
+      <p>Use uma estimativa sua ou carregue um exemplo fictício. Uma diferença identificada pode nunca se transformar em crédito.</p>
+      <div class="tool-actions no-print" id="roi-start" hidden>
+        <button class="btn" type="button" id="roi-load"><Calculator size={19} aria-hidden="true" />Carregar exemplo fictício</button>
+        <a class="on-dark" href="#premissas">Usar meus valores <ArrowRight size={18} aria-hidden="true" /></a>
+      </div>
+    </div>
+  </section>
+  <div class="wrap inner finance-body">
+    <form id="roi-form" class="no-print" novalidate autocomplete="off" hidden>
+      <section class="band" id="premissas">
+        <div>
+          <h2>Despesa e custo</h2>
+          <p class="help">Inclua apenas gastos logísticos que sua equipe consegue conferir. Considere a operação, a revisão adicional, a integração e o treinamento.</p>
+          <p class="fine" id="limits">Use reais sem símbolo, com até 12 dígitos inteiros e duas casas decimais. Exemplo de valor válido <strong>15.000,50</strong>.</p>
+        </div>
+        <div>
+          <div class="period">
+            <label for="period">Período da despesa</label>
+            <select id="period">
+              <option value="annual">Total anual</option>
+              <option value="monthly">Média mensal</option>
+            </select>
+          </div>
+          <div class="fields">
+            {costs.map(([id, label, unit]) => (
+              <div class="field">
+                <label for={id}>{label} <span class="sr-only">em reais (obrigatório)</span></label>
+                <div class="input"><span aria-hidden="true">{unit}</span>
+                  <input id={id} data-key={id} required inputmode="decimal" aria-describedby={'limits error-' + id} />
+                </div>
+                <span class="error" id={'error-' + id}></span>
+              </div>
+            ))}
+          </div>
+          <p class="fine">Os três valores são obrigatórios. Use zero se não houver custo. Os cálculos ficam neste navegador.</p>
+          <details id="roi-extra">
+            <summary>Volume e produtividade <span>(opcional)</span></summary>
+            <p class="fine" id="volume-help">Use o mesmo período e escopo da despesa. Informe quantidades inteiras de até 9 dígitos. As horas aceitam mais duas casas decimais. Informe também as horas se preencher o custo por hora ou o tempo liberado.</p>
+            <div class="fields">
+              {extras.map(([id, label, unit]) => (
+                <div class="field">
+                  <label for={id}>{label}{unit === 'R$' && <span class="sr-only"> em reais</span>}</label>
+                  <div class="input"><span aria-hidden="true">{unit}</span>
+                    <input id={id} data-key={id} inputmode={unit === 'un.' ? 'numeric' : 'decimal'} aria-describedby={'volume-help error-' + id} />
+                  </div>
+                  <span class="error" id={'error-' + id}></span>
+                </div>
+              ))}
+            </div>
+          </details>
+        </div>
+      </section>
+      <section class="band" aria-labelledby="roi-scenarios">
+        <div>
+          <h2 id="roi-scenarios">Cenários</h2>
+          <p class="help">Estime a parcela do gasto que pode ter sido cobrada a mais. Dela, quanto voltaria em créditos adicionais no ano?</p>
+          <p class="fine">Desconte o que sua rotina já recupera. Deixe de fora correções anteriores ao pagamento e horas liberadas.</p>
+        </div>
+        <div>
+          <p class="fine" id="rate-help">Preencha pelo menos um cenário. Use percentuais entre 0 e 100, com até duas casas decimais. O tempo liberado só é necessário se você informar as horas de análise.</p>
+          {variantNames.map((name, i) => (
+            <fieldset>
+              <legend>{name}</legend>
+              <div class="fields">
+                {rates.map(([key, label]) => (
+                  <div class="field">
+                    <label for={key+i}>{label} <span class="sr-only">em % · {name}</span></label>
+                    <div class="input">
+                      <input id={key+i} data-key={key+i} inputmode="decimal" aria-describedby={'rate-help error-' + key + i} />
+                      <span aria-hidden="true">%</span>
+                    </div>
+                    <span class="error" id={'error-' + key + i}></span>
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <p role="status" id="roi-message" class="fine"></p>
+          <p role="status" id="roi-announcement" class="sr-only"></p>
+          <div id="roi-errors" class="error" tabindex="-1" hidden>
+            <strong>Revise os campos indicados.</strong>
+            <ul></ul>
+          </div>
+          <div class="tool-actions">
+            <button class="btn" type="submit">Calcular cenários <ArrowRight size={18} aria-hidden="true" /></button>
+            <button class="plain" type="reset"><RotateCcw size={16} aria-hidden="true" /> Limpar valores</button>
+          </div>
+        </div>
+      </section>
+    </form>
+    <section id="roi-results" hidden aria-labelledby="roi-title">
+      <h2 id="roi-title" tabindex="-1">Resultado em 12 meses</h2>
+      <p id="roi-origin"></p>
+      <p id="roi-summary"></p>
+      <p id="roi-warning" hidden>O cenário conservador superou o otimista. Confira as premissas antes de comparar.</p>
+      <figure class="returns" aria-hidden="true">
+        <figcaption>Resultado líquido <span>Perda ← zero → Ganho</span></figcaption>
+        {variantNames.map(() => (
+          <div data-bar>
+            <strong></strong>
+            <svg viewBox="0 0 2000 50" preserveAspectRatio="none" height="24" width="100%">
+              <rect height="34" y="8" rx="4" />
+              <line x1="1000" x2="1000" y1="0" y2="50" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" />
+            </svg>
+            <span></span>
+          </div>
+        ))}
+      </figure>
+      <div class="scenario-results">
+        {variantNames.map(() => (
+          <article data-result>
+            <h3></h3>
+            <table>
+              <caption class="sr-only"></caption>
+              <tbody>
+                {[...rates, ...metrics].map(([key, label]) => <tr><th scope="row">{label}</th><td data-stat={key}></td></tr>)}
+              </tbody>
+            </table>
+            <section class="capacity">
+              <h4>Produtividade fora do ROI</h4>
+              <p>Horas liberadas <strong data-stat="time"></strong></p>
+              <p>Capacidade em reais <strong data-stat="capacity"></strong></p>
+            </section>
+          </article>
+        ))}
+      </div>
+      <h3>Premissas da comparação</h3>
+      <dl id="roi-context"></dl>
+      <p class="fine">Fórmula 1.0 · Reais nominais em 12 meses. Sem desconto financeiro, tributos, sazonalidade ou capital de giro. Os valores são estimativas. Guarde o relatório com os cuidados de um documento confidencial.</p>
+      <div class="tool-actions no-print">
+        <button id="roi-print" class="btn dark" data-track="print" type="button"><Printer size={18} aria-hidden="true" />Imprimir simulação</button>
+        <a class="plain" href="#premissas">Editar premissas</a>
+      </div>
+    </section>
+
+    <section class="band explain" id="formulas">
+      <h2>Como calculamos</h2>
+      <div>
+        <p>Uma média mensal vira despesa anual após multiplicação por 12. A taxa de divergência incide sobre esse valor. Cada percentual entra na conta dividido por 100.</p>
+        <dl>
+          <dt>Valor sinalizado</dt><dd>Despesa anual × taxa de divergência</dd>
+          <dt>Crédito incremental estimado</dt><dd>Valor sinalizado × parcela que vira crédito</dd>
+          <dt>Custo de 12 meses</dt><dd>Custo de adoção + 12 × custo mensal</dd>
+          <dt>Resultado líquido</dt><dd>Crédito incremental − custo de 12 meses</dd>
+          <dt>Retorno sobre o investimento (ROI)</dt><dd>100 × resultado líquido ÷ custo de 12 meses</dd>
+          <dt>Divergência de equilíbrio</dt><dd>100 × custo de 12 meses ÷ (despesa anual × parcela que vira crédito)</dd>
+        </dl>
+        <p>Se o custo for zero, o ROI fica indefinido. Um equilíbrio acima de 100% é inatingível. Assumimos recebimentos uniformes e contamos até o primeiro mês inteiro em que o crédito acumulado cobre a adoção e os custos mensais.</p>
+        <p>Horas liberadas equivalem a 12 × horas mensais × parcela de tempo economizada. Multiplicamos as horas liberadas pelo custo por hora para estimar capacidade. Esse valor fica fora do caixa.</p>
+        <p class="fine">As contas preservam frações de centavo. Arredondamos apenas a apresentação para duas casas decimais, afastando empates de zero.</p>
+      </div>
+    </section>
+    <section id="roi-no-script" class="band">
+      <h2>Um exemplo fictício</h2>
+      <div>
+        <p>Considere R$ 24 milhões de despesa anual, R$ 8 mil de custo mensal e R$ 18 mil de adoção. O custo de 12 meses chega a R$ 114 mil. Os valores ilustram a fórmula e não constituem uma cotação.</p>
+        {fixtures.map((item) => (
+          <table>
+            <caption>{item.name} · {item.flagged} de diferença · {item.recovered} de crédito</caption>
+            <tbody>{metrics.map(([key, label]) => <tr><th scope="row">{label}</th><td>{item[key]}</td></tr>)}</tbody>
+          </table>
+        ))}
+      </div>
+    </section>
+    <div class="tool-actions no-print"><a class="btn" href="/contato">Solicitar diagnóstico <ArrowRight size={18} aria-hidden="true" /></a><a class="plain" href="/metodo">Conhecer o método</a></div>
+  </div>
+</div>
+<script>
+  import './calculator';
+</script>
+
+<style>
+  .band { display: grid; grid-template-columns: 30% 1fr; gap: 7%; }
+  .band + .band, #formulas { border-top: 1px solid var(--line); padding-top: clamp(2rem, 5vw, 4rem); margin-top: clamp(2rem, 5vw, 4rem); }
+  .band > div { min-width: 0; }
+  .finance-tool .help { margin: 1rem 0; }
+  .period { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1.25rem; }
+  .period select { padding: .4rem 2rem .4rem .7rem; background: white; border: 1px solid var(--muted); border-radius: .4rem; max-width: 100%; }
+  .fields { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .field { display: flex; flex-direction: column; }
+  .field label, .period label { font-size: .93rem; font-weight: 550; margin-bottom: .45rem; }
+  .input { display: flex; align-items: center; border: 1px solid #787878; border-radius: .4rem; padding: 0 .8rem; gap: .5rem; margin-top: auto; }
+  .input span { color: var(--muted); white-space: nowrap; flex: none; }
+  .input input { border: none; width: 100%; background: transparent; padding: .35rem 0; min-width: 0; }
+  .input:focus-within { outline: 2px solid var(--teal); outline-offset: 1px; }
+  .finance-tool .input input:focus-visible { outline: none; box-shadow: none; }
+  .input:has([aria-invalid="true"]) { border-color: #9f2416; background: #fff7f2; }
+  .error { color: #9f2416; font-size: .875rem; }
+  details { margin-top: 1rem; padding: .75rem 1rem; background: var(--paper-2); border-radius: .5rem; }
+  summary { min-height: 44px; padding-block: .7rem; cursor: pointer; font-weight: 550; }
+  summary span { color: var(--muted); font-weight: 400; }
+  .finance-tool .fields + p, .finance-tool details .fields { margin-top: 1rem; }
+  fieldset { border: 0; padding: 0; margin: 1.4rem 0; min-width: 0; }
+  legend { color: var(--teal); font-weight: 650; padding: 0; margin-bottom: .5rem; }
+  #roi-message { color: var(--teal); font-weight: 600; }
+  #roi-errors { background: #fff7f2; border-left: 3px solid #9f2416; padding: 1rem; margin-block: 1rem; }
+  #roi-errors ul { padding-inline-start: 1rem; }
+  #roi-errors :global(a) { display: inline-block; padding: .3rem 0; }
+  #roi-results { margin-top: clamp(2rem, 5vw, 4rem); }
+  #roi-results > p { margin: 1rem 0; }
+  #roi-origin { color: var(--teal); font-weight: 550; }
+  #roi-warning { background: var(--cream); padding: 1rem; border-left: 4px solid var(--gold); }
+  .returns { margin: 1.5rem 0; padding: clamp(1rem, 2.6vw, 2rem); background: var(--coal); color: white; border-radius: .55rem; }
+  .returns figcaption { display: flex; flex-wrap: wrap; gap: .7rem; justify-content: space-between; padding-bottom: .8rem; border-bottom: 1px solid var(--line-on); margin-bottom: .8rem; }
+  .returns figcaption span { font-size: .875rem; }
+  [data-bar] { display: grid; grid-template-columns: 8rem 1fr minmax(12rem, 26%); align-items: center; gap: 1rem; padding-block: .4rem; }
+  [data-bar] span { text-align: end; }
+  [data-bar] rect { fill: var(--gold); }
+  [data-bar][data-negative] rect { fill: #ffad99; }
+  .scenario-results { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.5rem; margin-bottom: 2rem; }
+  [data-result] { border-top: 3px solid var(--teal); padding-top: 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .91rem; }
+  td, th { text-align: end; padding: .65rem 0; border-bottom: 1px solid var(--line); }
+  th { text-align: start; font-weight: 450; width: 51%; padding-right: .5rem; }
+  td { font-weight: 550; }
+  tr:has([data-stat="net"]) { color: var(--teal); }
+  .capacity { margin-top: 1rem; padding: 1rem; background: var(--paper-2); font-size: .9rem; }
+  .capacity h4 { margin-bottom: .45rem; }
+  .capacity p { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+  #roi-context { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem,100%),1fr)); margin-top: .8rem; gap: .8rem; }
+  #roi-context :global(dt) { font-size: .875rem; color: var(--muted); }
+  #roi-context :global(dd) { font-weight: 550; }
+  .explain dl { margin-block: 1.2rem; }
+  .explain dt { font-weight: 600; margin-top: .8rem; }
+  .explain p + p { margin-top: 1rem; }
+  #roi-no-script caption { font-weight: 600; padding-top: 1.5rem; }
+  @media (max-width: 980px) {
+    .band, .scenario-results { grid-template-columns: minmax(0,1fr); grid-auto-flow: row; gap: 1.5rem; }
+    [data-bar] { grid-template-columns: 1fr 1fr; gap: .45rem; }
+    [data-bar] svg { grid-row: 2; grid-column: 1 / -1; }
+  }
+  @media (max-width: 650px) {
+    .fields { grid-template-columns: minmax(0,1fr); }
+    .field { width: 100%; }
+  }
+  @media print {
+    .finance-tool .intro-panel:has(#roi-start:not([hidden])), #roi-results:not([hidden]) + #formulas { display: none; }
+    #roi-results { margin: 0; }
+    .returns { display: none; }
+    .scenario-results { grid-template-columns: repeat(3, minmax(0,1fr)); grid-auto-flow: row; gap: .8rem; }
+    .scenario-results:has([data-result][hidden]) { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    td, th { font-size: 8.5pt; padding-block: .25rem; }
+    .capacity { font-size: 8.5pt; padding: .5rem; }
+    #roi-context { grid-template-columns: repeat(3, 1fr); }
+    #roi-context :global(dt) { font-size: 8.5pt; }
+  }
+</style>

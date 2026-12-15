@@ -1,0 +1,79 @@
+[
+  {
+    "group": "Soluções",
+    "href": "/",
+    "title": "Auditoria de fretes de importação",
+    "description": "Conheça a proposta da Bordak para a operação logística e financeira.",
+    "keywords": "início home inicial bordak importadoras frete internacional marítimo logística"
+  },
+  {
+    "group": "Soluções",
+    "href": "/solucoes/auditoria-de-fretes",
+    "title": "Como auditar uma fatura de frete internacional",
+    "description": "Veja o papel de finanças, logística, compras e direção em cada decisão.",
+    "keywords": "equipes áreas responsáveis pagamento pagamentos financeiro controladoria contas a pagar cfo ceo comex operações importação auditoria"
+  },
+  {
+    "group": "Soluções",
+    "href": "/metodo",
+    "title": "Como cruzar contratos, faturas e eventos de importação",
+    "description": "Entenda as regras de cálculo, as condições de integração e a revisão de exceções.",
+    "keywords": "método piloto contratos tarifas conferência fontes documentos inteligência artificial ia automação agentes autonomia perguntas dúvidas frequentes revisão humana aditivo sistemas integrações erp crm tms wms"
+  },
+  {
+    "group": "Análise financeira",
+    "href": "/exemplo",
+    "title": "Uma fatura, três pontos para conferir",
+    "description": "Refaça a conta de cinco cobranças de um embarque fictício de Xangai a Santos.",
+    "keywords": "falta ausente comprovante devolução exemplo demonstração auditoria ex-01 fatura frete marítimo taxa câmbio tarifa movimentação contêiner evidências relatório contrato importação terminal"
+  },
+  {
+    "group": "Análise financeira",
+    "href": "/simulador",
+    "title": "Simulador de retorno da auditoria de fretes",
+    "description": "Compare o crédito estimado, o custo de análise e o ponto de equilíbrio.",
+    "keywords": "impacto financeiro investimento roi simular calcular calculadora cenários economia valor recuperação recuperável"
+  },
+  {
+    "group": "Leitura",
+    "href": "/conteudos",
+    "title": "Guias de auditoria logística",
+    "description": "Encontre artigos e guias sobre custos de importação, prazos e contratos.",
+    "keywords": "conteúdos recursos biblioteca publicações leituras"
+  },
+  {
+    "group": "Bordak",
+    "href": "/empresa",
+    "title": "Sobre a Bordak",
+    "description": "Conheça o escopo do serviço e para quais operações ele foi pensado.",
+    "keywords": "empresa institucional equipe contato diagnóstico operação serviço software"
+  },
+  {
+    "group": "Bordak",
+    "href": "/seguranca",
+    "title": "Segurança e dados",
+    "description": "Entenda quais acessos e controles precisam ser combinados para avaliar uma operação.",
+    "keywords": "documentos piloto autorização confidencialidade controle proteção informações permissões segurança"
+  },
+  {
+    "group": "Bordak",
+    "href": "/acessibilidade",
+    "title": "Acessibilidade",
+    "description": "Veja os recursos de navegação e leitura do site.",
+    "keywords": "teclado acesso zoom barreiras movimento"
+  },
+  {
+    "group": "Bordak",
+    "href": "/privacidade",
+    "title": "Privacidade",
+    "description": "Consulte o uso de dados e gerencie suas preferências.",
+    "keywords": "cookies dados pessoais proteção consentimento preferências lgpd"
+  },
+  {
+    "group": "Bordak",
+    "href": "/termos",
+    "title": "Termos de uso",
+    "description": "Leia as condições de uso do site e das simulações.",
+    "keywords": "termos condições limites uso"
+  }
+]

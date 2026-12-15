@@ -1,0 +1,72 @@
+---
+import { Pause, Play, ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Search, X } from '@lucide/astro';
+import SearchBox from '../editorial/SearchBox.astro';
+import { groups } from '../content/navigation';
+import Action from './Action.astro';
+interface Props { home: boolean; code?: string }
+const { home, code } = Astro.props;
+const ref = (name: string) => code && code + '.' + name;
+---
+{home && <aside class="banner" data-ref="H.topbar" aria-label="Leitura em destaque">
+  <a class="banner-item" data-ref="H.ticker" href="/conteudos/custos-de-importacao">
+    {[0,1].map(i=><span class="notice-text" aria-hidden={i ? 'true':undefined}>
+      <span class="long">Uma fatura, três diferenças. <u>Veja a conta</u></span><span class="short">Veja a conta de uma importação</span>
+      <ArrowRight size={17} aria-hidden="true"/>
+    </span>)}
+  </a>
+  <button hidden class="pause-notice" aria-label="Pausar destaque"><Pause size={15} aria-hidden="true"/><Play size={15} aria-hidden="true"/></button>
+</aside>}
+<header class="mast">
+  <div class="mast-row" data-ref={ref('innerNav')}>
+    <a class="wordmark" data-ref={ref('brand')} href="/" aria-label="Bordak, página inicial">Bordak</a>
+    <nav class="wide-menu" data-ref={ref('menu')} aria-label="Principal">
+      <a class="group-toggle" href="/metodo">Método</a>
+      {groups.map(({ name, lists },i) =>
+        <details name="principal" class="nav-group">
+          <summary aria-controls={'opcoes-'+i} class="group-toggle" data-ref={!i ? ref('toggle') : undefined} data-track="menu">{name}<ChevronDown size={16} aria-hidden="true"/></summary>
+          <div id={'opcoes-'+i} class="group-panel" data-size={!i ? 'wide' : i===1 ? 'small' : 'normal'}>
+            {lists.map(list => <div><p class="panel-heading">{list.name}</p>
+              {list.items.map(({title,description,href,icon: Icon}) =>
+                <a href={href} class="nav-item"><Icon size={22} aria-hidden="true"/>
+                  <span>{title}<small>{description}</small></span>
+                </a>)}
+            </div>)}
+          </div>
+        </details>)}
+    </nav>
+    <div class="tools">
+      <a href="/busca" class="search-open" aria-label="Buscar no site" aria-expanded="false" aria-controls="pesquisa"><Search size={23} stroke-width={1.6} aria-hidden="true"/></a>
+      <a class="quick" href="/exemplo">Exemplo</a>
+      <Action compact reference={ref('navCta')} href="/contato" label="Solicitar diagnóstico" short="Diagnóstico" position="header"/>
+      <button class="burger" data-ref={ref('burger')} aria-label="Abrir menu" aria-controls="menu" aria-expanded="false">
+        <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M0 4H16"/><path d="M0 12H16"/></svg>
+      </button>
+    </div>
+    <div hidden class="search-bar" id="pesquisa">
+      <div class="search-slot"><SearchBox id="busca-desktop"/></div>
+      <button aria-label="Fechar busca"><X aria-hidden="true"/></button>
+    </div>
+  </div>
+</header>
+<dialog class="drawer" id="menu" aria-label="Navegação principal">
+  <div class="drawer-head"><a class="wordmark" href="/" aria-label="Bordak, página inicial">Bordak</a>
+    <button class="burger" autofocus aria-label="Fechar menu"><X aria-hidden="true"/></button>
+  </div>
+  <div class="drawer-body">
+    <SearchBox id="busca-mobile"/>
+    <nav aria-label="Menu principal">
+      <div class="drawer-root">
+        <a href="/metodo" class="drawer-entry">Método</a>
+        {groups.map(({name},i) => <button data-track="menu" class="drawer-entry" aria-controls={'painel-'+i}>{name}<ChevronRight size={18} aria-hidden="true"/></button>)}
+      </div>
+      {groups.map(({lists},i) => <div id={'painel-'+i} class="drawer-level" hidden>
+        <button class="drawer-back" aria-label="Menu principal, voltar um nível"><span class="symbol"><ArrowLeft aria-hidden="true"/></span>Menu principal</button>
+        {lists.map(list => <div><p class="panel-heading">{list.name}</p>
+          {list.items.map(({title,description,href,icon:Icon}) => <a class="nav-item" href={href}><Icon size={22} aria-hidden="true"/><span>{title}<small>{description}</small></span></a>)}
+        </div>)}
+      </div>)}
+    </nav>
+  </div>
+  <div class="drawer-actions"><a class="btn outline" href="/exemplo">Exemplo</a><Action href="/contato" compact label="Solicitar diagnóstico" position="header"/></div>
+</dialog>
+<script src="./navigation.ts"></script>

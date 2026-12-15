@@ -1,0 +1,89 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Cover from '../../editorial/Cover.astro';
+import Share from '../../editorial/Share.astro';
+import Card from '../../editorial/Card.astro';
+import { articles, readingTime } from '../../editorial/articles';
+import { guides, type Guide } from '../../editorial/catalog';
+
+export function getStaticPaths() {
+  return guides.map(guide => ({ params: { slug: guide.slug }, props: { guide } }));
+}
+
+interface Props { guide: Guide }
+const { guide } = Astro.props;
+const blocks = articles[guide.slug];
+const firstText = blocks.find(block => block.kind === 'paragraph');
+const firstHeading = blocks.find(block => block.kind === 'heading');
+const related = guides.filter(item => item.slug !== guide.slug);
+const currency = (text: string) => text.replace(/(US\$|R\$) (?=\d)/g, '$1\u00a0');
+---
+<Layout title={guide.title} description={guide.description} article image={'/images/' + guide.image + '.webp'}>
+  <Cover guide={guide} minutes={readingTime(blocks)} />
+  <div class="reading" data-ref="E.content">
+    <div class="gutter">
+      <div class="bound article-grid" data-ref="E.layout">
+        <article class="rich" data-ref="E.text" aria-labelledby="titulo">
+          <div data-ref="E.rich" itemprop="articleBody">
+            {blocks.map(block => {
+              if (block.kind === 'heading') return <h2 data-ref={block === firstHeading ? 'E.contact' : undefined}>{block.text}</h2>;
+              if (block.kind === 'table') return (
+                <div class="ledger" role="region" aria-label={block.caption} tabindex="0">
+                  <table>
+                    <caption>{block.caption}</caption>
+                    <thead><tr>{block.headers.map(column => <th scope="col">{column}</th>)}</tr></thead>
+                    <tbody>{block.rows.map(([first, ...cells]) => (
+                      <tr><th scope="row">{first}</th>{cells.map(cell => <td>{currency(cell)}</td>)}</tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+              );
+              return (
+                <p data-ref={block === firstText ? 'E.para' : undefined}>{block.parts.map(part => {
+                  if (typeof part === 'string') return currency(part);
+                  if (part.kind === 'link') {
+                    const contact = part.href === '/contato';
+                    return <a href={part.href} data-track={contact ? 'cta' : undefined} data-position={contact ? 'article' : undefined}>{part.text}</a>;
+                  }
+                  if (part.kind === 'english') return <span lang="en">{part.text}</span>;
+                  return <strong>{currency(part.text)}</strong>;
+                })}</p>
+              );
+            })}
+          </div>
+        </article>
+        <Share />
+      </div>
+    </div>
+  </div>
+  <section class="shell related no-print" data-ref="E.related" aria-labelledby="relacionados">
+    <div class="gutter">
+      <div class="bound">
+        <h2 id="relacionados" data-ref="E.relatedH">Continue lendo</h2>
+        <div class="cards" data-ref="E.cards">
+          {related.map((item, index) => <Card guide={item} measured={index === 0}/>)}
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+<style>
+  .rich { overflow-wrap: anywhere }
+  .rich a { font-weight: 600; text-underline-offset: .16em }
+  .rich a:hover { color: var(--teal) }
+  .rich strong { font-weight: 650 }
+  .rich h2:first-child { margin-top: 0 }
+  .ledger { overflow: auto; margin: 2rem 0; color: var(--ink) }
+  table { border-collapse: collapse; width: 100%; min-width: 31rem; text-align: left; font-variant-numeric: tabular-nums }
+  caption { font: 600 1.0625rem/1.5 var(--display); text-align: left; padding-bottom: 1rem }
+  td, th { border-bottom: 1px solid var(--line); padding: 1rem .75rem; font-weight: 400; overflow-wrap: normal }
+  th { font-weight: 600 }
+  thead { background: var(--paper-2) }
+  @media print {
+    .ledger { overflow: visible }
+    table { min-width: 0; font-size: 10pt }
+    td, th { padding: .5rem }
+    .reading { padding-block: 1rem }
+    .article-grid { display: block }
+  }
+</style>

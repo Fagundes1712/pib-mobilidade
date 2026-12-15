@@ -1,0 +1,262 @@
+---
+import { ArrowDown, ArrowRight, BookOpen, Files, Printer, RotateCcw } from '@lucide/astro';
+import './finance.css';
+import { audit, initial, reais, scenarios } from './example';
+
+const report = audit(initial.scenario);
+const first = report.rows[0]!;
+const sources = [
+  { code: 'C1', title: 'Contrato', date: '01/03/2026', currency: 'US$ e R$', field: 'clause' },
+  { code: 'F1', title: 'Fatura', date: '09/04/2026', currency: 'R$', field: 'invoice' },
+  { code: 'E1', title: 'Eventos do terminal', date: '09/04/2026', currency: 'Dias e serviços', field: 'proof' },
+] as const;
+---
+<div class="finance-tool" id="audit-example">
+  <section class="shell dark slab gutter intro-panel">
+    <div class="bound overview">
+      <div>
+        <h1 id="audit-title">Uma fatura, três pontos para conferir</h1>
+        <p>Simulação com dados fictícios. Os valores ilustram o método. Não houve análise de uma operação real.</p>
+        <div class="tool-actions no-print">
+          <a class="btn" href="#fontes" data-step="fontes"><Files size={18} aria-hidden="true" />Abrir documentos do exemplo</a>
+          <a class="on-dark" href="#fatura" data-step="regra">Conferir a cláusula <ArrowDown size={18} aria-hidden="true" /></a>
+        </div>
+      </div>
+      <div class="focus-freight no-print">
+        <span>F1.1 · Diferença no frete marítimo</span>
+        <strong>{reais(first.delta)}</strong>
+        <p>(US$ 2.520 − US$ 2.400) × R$ 5,00</p>
+        <p>A tarifa da fatura supera a do contrato em US$ 120. Um aditivo válido poderia explicar a diferença.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap inner finance-body">
+    <div class="shipment">
+      <strong>EX-01 · Xangai → Santos</strong>
+      <span>1 contêiner · 10/04/2026 · Câmbio de R$ 5,00 por dólar</span>
+    </div>
+    <details id="fontes" class="no-print">
+      <summary data-step="fontes">Documentos do exemplo</summary>
+      <div class="sources">
+        {sources.map(({ code, title, date, currency, field }) => (
+          <article>
+            <h2>{code} · {title}</h2>
+            <p class="fine">Versão 1 · {date} · {currency}</p>
+            <ol>
+              {report.rows.map((row) => (
+                <li data-source={row.id}>
+                  <strong>{row.item}</strong>
+                  <span data-field={field}>{row[field]}</span>
+                </li>
+              ))}
+            </ol>
+          </article>
+        ))}
+      </div>
+    </details>
+
+    <section id="fatura" aria-labelledby="invoice-title">
+      <h2 id="invoice-title">O que a fatura cobra?</h2>
+      <p class="guide no-print">Selecione uma linha para conferir a cláusula, a conta e o registro do embarque.</p>
+      <table>
+        <caption class="sr-only">Fatura F1 em reais. O total considera apenas itens com evidência.</caption>
+        <thead>
+          <tr><th scope="col">Cobrança</th><th scope="col">Cobrado</th><th scope="col">Previsto</th><th scope="col">A conferir</th></tr>
+        </thead>
+        <tbody>
+          {report.rows.map((row) => (
+            <tr data-row={row.id}>
+              <th scope="row">
+                <a href={'#' + row.id} data-step="regra" data-item={row.id}>
+                  <span>{row.item}</span>{row.label}
+                </a>
+              </th>
+              <td><span>Cobrado</span>{reais(row.billed)}</td>
+              <td><span>Previsto</span><b data-value="expected">{reais(row.expected)}</b></td>
+              <td><span>A conferir</span><b data-value="delta">{reais(row.delta)}</b></td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total comparável</th>
+            <td><span>Cobrado</span><b data-total="billed">{reais(report.billed)}</b></td>
+            <td><span>Previsto</span><b data-total="expected">{reais(report.expected)}</b></td>
+            <td><span>A conferir</span><b data-total="flagged">{reais(report.flagged)}</b></td>
+          </tr>
+        </tfoot>
+      </table>
+      <p class="fine guide">Neste contrato fictício, os dias corridos incluem a data inicial e excluem a final. Sem suspensões ou tributos. Os cálculos são exatos em reais inteiros, sem arredondamento.</p>
+      <section id="audit-proof" aria-labelledby="audit-line" aria-live="polite" aria-atomic="true" class="no-print" tabindex="-1" hidden>
+        <h3 id="audit-line">{first.item} · {first.label}</h3>
+        <div class="sources">
+          <p><strong>Contrato</strong><span data-field="clause">{first.clause}</span></p>
+          <p><strong>Fatura</strong><span data-field="invoice">{first.invoice}</span></p>
+          <p><strong>Evento</strong><span data-field="proof">{first.proof}</span></p>
+        </div>
+        <p class="formula" data-field="formula">{first.formula}</p>
+        <p><strong data-field="owner">{first.owner}</strong> · <span data-field="next">{first.next}</span></p>
+      </section>
+      <div class="tool-actions no-print" role="group" aria-label="Alterar evidências" id="scenarios" hidden>
+        <button type="button" data-scenario="missing" data-step="excecao" aria-pressed="false">Simular comprovante ausente</button>
+        <button type="button" data-scenario="extra" data-step="cenario" aria-pressed="false">Simular um segundo serviço</button>
+        <button type="button" data-scenario="base" data-step="cenario" class="plain"><RotateCcw size={16} aria-hidden="true" />Restaurar exemplo</button>
+      </div>
+
+      <div class="balance">
+        <div role="status" aria-atomic="true">
+          <h3 id="audit-status">{scenarios.base} · {report.alerts} pontos a conferir</h3>
+          <p id="audit-coverage">5 de 5 linhas comparáveis.</p>
+          <p class="totals">Valor a conferir <strong id="audit-total">{reais(report.flagged)}</strong></p>
+          <p>Valor recuperado neste exemplo · {reais(report.confirmed)}</p>
+        </div>
+        <figure>
+          <figcaption>Composição do valor a conferir</figcaption>
+          <svg viewBox="0 0 1870 18" preserveAspectRatio="none" width="100%" height="18" aria-hidden="true">
+            <rect data-part="frete" x="0" width="600" height="18" />
+            <rect data-part="movimentacao" x="600" width="920" height="18" />
+            <rect data-part="demurrage" x="1520" width="350" height="18" />
+          </svg>
+          <ul>
+            {report.rows.filter(row => row.delta).map(row => (
+              <li data-part={row.id}><span>{row.label}</span><strong>{reais(row.delta)}</strong></li>
+            ))}
+          </ul>
+        </figure>
+      </div>
+      <div class="tool-actions no-print">
+        <a class="btn" data-step="relatorio" href="#evidencias"><BookOpen size={18} aria-hidden="true" />Ver evidências</a>
+        <button type="button" id="audit-print" class="plain" hidden><Printer size={18} aria-hidden="true" />Imprimir exemplo</button>
+      </div>
+    </section>
+
+    <section id="evidencias" aria-labelledby="audit-report-title" tabindex="-1">
+      <h2 id="audit-report-title">Relatório de evidências</h2>
+      <p class="guide">EX-01 · Documentos fictícios · Versão 1 · 10/04/2026</p>
+      {report.rows.map((row) => (
+        <article id={row.id} tabindex="-1" data-record={row.id}>
+          {row.id === 'demurrage' && <span id="diarias" class="sr-only">Diárias de permanência</span>}
+          <div>
+            <h3>{row.item} · {row.label}</h3>
+            <p class="classification" data-state>{row.delta ? 'Diferença em análise' : 'Conforme os registros'}</p>
+          </div>
+          <div>
+            <p data-field="clause">{row.clause}</p>
+            <p>Fatura · <span data-field="invoice">{row.invoice}</span></p>
+            <p data-field="proof">{row.proof}</p>
+            <p><strong>Previsto · <span data-field="formula">{row.formula}</span></strong></p>
+            <p class="next"><strong>{row.owner}</strong> · <span data-field="next">{row.next}</span></p>
+          </div>
+        </article>
+      ))}
+      <p class="guide">Uma diferença abre uma revisão. Para reconhecer um crédito, é preciso confirmar o ajuste com o fornecedor e localizar o registro correspondente na conciliação. Uma correção antes do pagamento fica separada do dinheiro recuperado.</p>
+      <div class="tool-actions no-print">
+        <a class="btn" href="/simulador">Simular meu cenário <ArrowRight size={18} aria-hidden="true" /></a>
+        <a class="plain" href="/contato">Solicitar diagnóstico</a>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+  import './audit';
+</script>
+<style>
+  .overview { display: grid; grid-template-columns: 1.55fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: center; }
+  .finance-tool .overview h1 { max-inline-size: 18ch; }
+  .focus-freight { border-left: 1px solid #737373; padding-left: clamp(2rem, 5vw, 4rem); }
+  .focus-freight strong { display: block; line-height: 1.2; font: 600 clamp(2.4rem, 5vw, 4.5rem)/1.2 var(--display); color: var(--gold); margin-block: .6rem; }
+  .finance-tool .focus-freight p + p { font-size: 1rem; margin-top: 1rem; }
+  .shipment { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; padding-bottom: 1rem; }
+  .shipment strong { font: 600 1.3rem/1.35 var(--display); }
+  .shipment span { color: var(--muted); }
+  #fontes { border-block: 1px solid var(--line); margin-bottom: 2.5rem; }
+  #fontes summary { padding-block: 1.2rem; cursor: pointer; font-size: 1.1rem; font-weight: 600; }
+  #fontes article { padding-block: 1rem; }
+  #fontes h2 { font-size: 1.25rem; margin-bottom: .35rem; }
+  #fontes ol { margin-top: 1rem; list-style: none; padding: 0; }
+  #fontes li { padding: .6rem; font-size: .925rem; }
+  #fontes li strong { margin-right: .5rem; }
+  [data-selected] { background: var(--cream); border-left: 3px solid var(--gold); }
+  .finance-tool .guide { margin: .85rem 0 1.15rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: .85rem 1rem; text-align: right; }
+  th:first-child { text-align: left; }
+  td span { display: none; }
+  thead th { color: var(--muted); font-weight: 500; }
+  tbody tr { border-top: 1px solid var(--line); }
+  tbody th { padding: 0; }
+  [data-item] {
+    display: flex; align-items: center; gap: .8rem; min-height: 44px;
+    width: 100%; text-align: left; padding: .9rem 1rem;
+    font-weight: 600; text-underline-offset: .2em; text-decoration-color: var(--muted);
+  }
+  [data-item] span { font-size: .875rem; font-weight: 500; color: var(--muted); }
+  [data-item][aria-current] { box-shadow: inset 4px 0 var(--teal); }
+  tbody tr:has([aria-current]), tbody tr:has(a:hover) { background: var(--cream); }
+  [data-value="expected"] { font-weight: 400; }
+  tfoot { background: var(--teal); color: white; }
+  tfoot :is(td, th) { padding-block: 1rem; }
+  #audit-proof { background: var(--paper-2); padding: clamp(1.1rem, 3vw, 2rem); border-radius: .7rem; margin-top: 1.75rem; }
+  .sources { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1.6rem; margin: 1.2rem 0; }
+  .sources p strong { display: block; font-size: .9rem; color: var(--teal); margin-bottom: .18rem; }
+  .finance-tool .formula { font-weight: 650; margin-bottom: .35rem; }
+  [data-scenario]:not(.plain) {
+    padding: .6rem 1.1rem; font-weight: 550; background: white; border: 1px solid #737373;
+    font-size: .95rem; border-radius: .5rem;
+  }
+  [data-scenario]:not(.plain):hover { background: var(--paper-2); }
+  [data-scenario]:not(.plain)[aria-pressed="true"] { background: var(--ink); color: white; }
+  .balance, #evidencias article {
+    display: grid; grid-template-columns: 1fr 1.25fr; gap: 5%; padding: 1.75rem 0; border-bottom: 1px solid var(--line);
+  }
+  .balance { border-top: 1px solid var(--line); align-items: center; margin-top: 2rem; }
+  #audit-coverage { margin-top: .5rem; font-size: .95rem; color: var(--muted); }
+  .balance .totals { margin: 1rem 0 .4rem; }
+  .totals strong { display: block; color: var(--teal); font: 600 clamp(1.8rem, 3vw, 2.7rem)/1.3 var(--display); }
+  figure svg { margin-block: .8rem; }
+  [data-part="frete"] { --part: var(--teal); }
+  [data-part="movimentacao"] { --part: var(--gold); }
+  [data-part="demurrage"] { --part: var(--ink); }
+  rect { fill: var(--part); }
+  figure ul { padding: 0; }
+  figure li { display: flex; align-items: baseline; gap: .6rem; padding-block: .3rem; }
+  figure li::before { content: ""; width: .7rem; height: .7rem; background: var(--part); flex-shrink: 0; }
+  figure li strong { margin-inline-start: auto; }
+  #evidencias { margin-top: clamp(3rem, 6vw, 6rem); }
+  #evidencias .classification { font-size: .94rem; margin-top: .5rem; color: var(--teal); }
+  #evidencias article p + p { margin-top: .4rem; }
+  #evidencias article .next { margin-top: .85rem; }
+  @media (max-width: 900px) {
+    .overview, .sources, .balance, #evidencias article { grid-template-columns: 1fr; gap: 1rem; }
+    .focus-freight { border-left: 0; border-top: 1px solid #737373; padding: 1.4rem 0 0; margin-top: .8rem; }
+    .finance-tool .intro-panel p { font-size: 1rem; }
+  }
+  @media screen and (max-width: 700px) {
+    table, tbody, tfoot { display: block; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    th, td { text-align: left; padding: .25rem .4rem .65rem; font-size: .875rem; }
+    th { grid-column: 1 / -1; }
+    td span { display: block; font-size: .75rem; }
+    tfoot th { padding-bottom: 0; }
+    [data-item] { padding: .4rem; font-size: .95rem; }
+    [data-scenario]:not(.plain) { flex: 1 1 16rem; }
+  }
+  @media print {
+    .finance-tool .intro-panel { padding: 0; margin: 0 0 1rem; }
+    .overview { display: block; }
+    .finance-tool .overview h1 { max-inline-size: none; font-size: 16pt; margin-bottom: .4rem; }
+    .finance-tool .intro-panel p, .shipment strong { font-size: 10pt; }
+    table { font-size: 9pt; }
+    tfoot, tbody tr:has([aria-current]) { color: black; background: none; }
+    tfoot { border-block: 1px solid; }
+    [data-item], [data-item][aria-current] { box-shadow: none; text-decoration: none; min-height: 0; padding-block: 0; }
+    th, td, tfoot :is(th,td) { padding-block: .25rem; }
+    .balance { margin-top: 1rem; padding: .6rem 0; display: block; }
+    figure { display: none; }
+    #evidencias { margin-top: 1rem; }
+    #evidencias article { grid-template-columns: 1fr 2fr; padding: .6rem 0; gap: 1rem; }
+    #evidencias article p + p, #evidencias article .next { margin-top: .12rem; }
+  }
+</style>

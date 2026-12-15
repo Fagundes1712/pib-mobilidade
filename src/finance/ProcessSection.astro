@@ -1,0 +1,38 @@
+---
+interface Props { id: string; title: string; index: number; }
+const { id, title, index } = Astro.props;
+---
+<section id={id} tabindex="-1" aria-labelledby={id + '-heading'}>
+  <div>
+    <span aria-hidden="true">{String(index).padStart(2, '0')}</span>
+    <h2 id={id + '-heading'}>{title}</h2>
+    <slot name="introduction" />
+  </div>
+  <div class="explanation"><slot /></div>
+</section>
+<style>
+  section { display: grid; grid-template-columns: 31% 1fr; gap: 9%; padding-block: clamp(2.5rem, 5vw, 4.5rem); border-bottom: 1px solid var(--line); }
+  section:first-child { padding-top: 0; }
+  section:last-child { border: 0; padding-bottom: 0; }
+  span { display: inline-flex; gap: .75rem; align-items: center; margin-bottom: .85rem; color: var(--teal); font-weight: 600; font-variant-numeric: tabular-nums; }
+  span::after { content: ""; width: 2rem; height: 2px; background: var(--gold); }
+  h2 { text-wrap: balance; }
+  section > div:first-child :global(p) { margin-top: 1rem; color: #515254; }
+  .explanation { max-width: 45rem; font-size: 1.065rem; line-height: 1.62; }
+  .explanation :global(p + p) { margin-top: 1rem; }
+  .explanation :global(a) { text-underline-offset: .23em; color: var(--teal); font-weight: 550; }
+  .explanation :global(a:hover) { text-decoration-thickness: 2px; }
+  .explanation :global(details) { border-top: 1px solid var(--line); }
+  .explanation :global(details:last-child) { border-bottom: 1px solid var(--line); }
+  .explanation :global(summary) { display: flex; justify-content: space-between; align-items: center; list-style: none; cursor: pointer; gap: 1rem; padding: 1.2rem 0; min-height: 44px; font-weight: 600; }
+  .explanation :global(summary::-webkit-details-marker) { display: none; }
+  .explanation :global(summary svg) { flex: none; stroke-width: 1.7; transition: transform .2s ease; }
+  .explanation :global(details[open] summary svg) { transform: rotate(45deg); }
+  .explanation :global(summary:hover), .explanation :global(details[open] summary) { color: var(--teal); }
+  .explanation :global(details > div) { padding: 0 1.8rem 1.6rem 0; }
+  @media (max-width: 810px) {
+    section { grid-template-columns: minmax(0,1fr); gap: 1.4rem; }
+    .explanation { font-size: 1rem; }
+    .explanation :global(details > div) { padding-right: 0; }
+  }
+</style>

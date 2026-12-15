@@ -1,0 +1,33 @@
+---
+import { ArrowUpRight, FileCheck, ShieldCheck } from '@lucide/astro';
+import { families } from '../content/navigation';
+interface Props { code?: string }
+const { code } = Astro.props;
+const ref = (name: string) => code && code + '.' + name;
+---
+<footer class="foot" data-ref={ref('foot')}>
+  <div class="bound foot-main" data-ref={ref('group')}>
+    <div class="foot-head" data-ref={ref('footTop')}>
+      <a href="/" aria-label="Bordak, página inicial" class="wordmark">Bordak</a>
+      <p>Leia os guias de auditoria de fretes</p>
+      <div class="subscribe" data-ref={ref('subscribe')}>
+        <a class="guides" href="/conteudos" data-ref={ref('mail')}>Ver guias <ArrowUpRight size={22} aria-hidden="true"/></a>
+      </div>
+    </div>
+    <nav class="foot-cols" aria-label="Rodapé" data-ref={ref('footLinks')}>
+      {[0,1,2,3,5,4].map(i => <div>
+        <p class="panel-heading">{families[i].name}</p>
+        {families[i].items.map(item => <a href={item.href}>{item.title}</a>)}
+      </div>)}
+      <div class="documents" data-ref={ref('trust')}>
+        <a href="/metodo"><FileCheck aria-hidden="true"/> Método de auditoria</a>
+        <a href="/seguranca"><ShieldCheck aria-hidden="true"/> Segurança e dados</a>
+      </div>
+    </nav>
+  </div>
+  <div class="legal" data-ref={ref('legal')}>
+    <span>© {new Date().getFullYear()} Bordak</span>
+    <a href="/acessibilidade">Acessibilidade</a><a href="/termos">Termos</a>
+    <a href="/privacidade">Privacidade</a><a href="/privacidade#preferencias">Preferências de privacidade</a>
+  </div>
+</footer>

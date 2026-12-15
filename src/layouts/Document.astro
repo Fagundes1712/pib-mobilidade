@@ -1,0 +1,43 @@
+---
+import Layout from './Layout.astro';
+import { ArrowRight } from '@lucide/astro';
+interface Props { title:string; heading:string; description:string; category:string; noindex?:boolean; sections: string[][] }
+const {title,heading,description,category,noindex,sections}=Astro.props;
+---
+<Layout {title} {description} {noindex}>
+  <article class="document">
+    <header class="shell plain gutter">
+      <div class="bound"><p class="eyebrow">{category}</p>
+        <h1>{heading}</h1><p class="lead">{description}</p>
+      </div>
+    </header>
+    <div class="wrap inner paper">
+      <nav aria-label="Nesta página"><p class="eyebrow">Nesta página</p>
+        {sections.map(([id,title])=><a href={'#'+id}>{title}<ArrowRight size={17} aria-hidden="true"/></a>)}
+      </nav>
+      <div>
+        {sections.map(([id,title,...text])=><section {id}>
+          <h2>{title}</h2>
+          {text.map(paragraph=><p>{paragraph}</p>)}
+        </section>)}
+        <slot />
+      </div>
+    </div>
+  </article>
+</Layout>
+<style>
+  .document header{background:var(--paper-2)}
+  h1{font-size:clamp(2rem,4.2vw,3.75rem);max-width:22ch;margin-block:1rem 1.5rem;letter-spacing:-.025em;text-wrap:balance}
+  .paper{display:grid;grid-template-columns:1fr 2.25fr;gap:clamp(48px,9vw,136px);align-items:start}
+  nav{position:sticky;top:7rem}
+  nav p{margin-bottom:1rem}
+  nav a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding-block:12px;border-bottom:1px solid var(--line)}
+  nav a:hover{color:var(--teal);text-decoration:underline}
+  nav svg{flex:none}
+  h2{margin-bottom:1.25rem}
+  section p{line-height:1.65;font-size:1.125rem;color:#515154}
+  section p+p{margin-top:1rem}
+  section+section{border-top:1px solid var(--line);padding-top:2.75rem;margin-top:2.75rem}
+  @media(width<800px){.paper{grid-template-columns:1fr}nav{position:static}section p{font-size:1rem}}
+  @media print{nav{display:none}.paper{display:block}}
+</style>
