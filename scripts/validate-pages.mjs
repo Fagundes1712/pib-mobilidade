@@ -16,6 +16,13 @@ for (const file of pages) {
       process.exitCode = 1;
     }
 }
+// O menu no iPhone depende de media queries aceitas pelo Safari 15.4 a 16.3.
+const compiled = join(output, '_astro');
+for (const file of readdirSync(compiled).filter((name) => name.endsWith('.css'))) {
+  const css = readFileSync(join(compiled, file), 'utf8');
+  if (/@media[^{]*[<>]/i.test(css))
+    throw Error('Intervalo de media query incompatível com o Safari antigo em ' + file);
+}
 const files = readdirSync('src', { recursive: true }).filter((file) => /\.(astro|css)$/.test(file));
 let styles = 0;
 for (const file of files) {

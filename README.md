@@ -6,7 +6,7 @@ Site em português do Brasil para apresentar a conferência de fretes de importa
 
 [Abrir a Bordak](http://localhost:4321/) · [Explorar o exemplo](http://localhost:4321/exemplo)
 
-Esses links funcionam no computador em que o serviço Node.js está ativo. O agente do macOS inicia o serviço ao entrar na sessão do usuário.
+Esses links funcionam no computador em que o serviço Node.js está ativo. No iPhone, localhost aponta para o próprio telefone. Para compartilhar a página com avaliadores, use o endereço HTTPS da publicação ou o QR Code correspondente. Mantenha o serviço pessoal restrito ao Mac. O agente do macOS inicia o serviço ao entrar na sessão do usuário.
 
 ## Site público
 
@@ -55,10 +55,12 @@ npx playwright install chromium firefox webkit
 npm test
 npm run test:e2e
 npm run test:budgets
+npm run test:avaliacao
 npm audit
 ```
 
 - A suíte de navegador requer a porta local 4687 livre. Abrange os três motores, navegação e busca, teclado, ampliação do texto, envio com e sem JavaScript, versão do aviso, consentimento, acessibilidade automatizada e integridade dos links.
+- O ensaio de avaliação coleta os arquivos da página inicial e do caso EX-01 em WebKit móvel e Chromium desktop. Depois reproduz essas leituras com 100 clientes HTTP simultâneos, 70 com a sequência móvel e 30 com a de desktop. Cada cliente usa cache próprio e uma conexão por vez. O ensaio compara os conteúdos recebidos com o build. Ele mede o servidor Node isolado no Mac. A medição do site público é separada.
 - O controle de tamanho testa 390 e 1440 px. Agrupa corpos de resposta sem cabeçalhos em bytes. Registra Brotli, gzip e o corpo sem compressão. O teste falha se um limite de transferência comprimida for excedido. A jornada inclui as imagens restantes e a busca na barra em tela larga.
 - Com o servidor local ativo, execute `npm run test:lighthouse` em outro terminal. São cinco navegações frias por combinação de página e dispositivo. O resultado fica em `.lighthouseci/`. O site local solicita que mecanismos de busca não o indexem.
 - `npm run art:build` recompõe os desenhos isométricos. Preserve os avisos de licença de [Inter](public/fonts/inter-OFL.txt), [Plus Jakarta Sans](public/fonts/plus-jakarta-sans-OFL.txt) e [Lucide](public/lucide-LICENSE.txt).

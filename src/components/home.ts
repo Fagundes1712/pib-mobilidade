@@ -3,7 +3,7 @@ const belt = document.querySelector<HTMLElement>('.belt')!;
 const pause = document.querySelector<HTMLButtonElement>('.pause')!;
 const banner = document.querySelector<HTMLElement>('.banner');
 const noticeButton = banner?.querySelector<HTMLButtonElement>('.pause-notice');
-const compact = matchMedia('(width < 480px)');
+const compact = matchMedia('(max-width: 479.98px)');
 if (banner && noticeButton)
   noticeButton.onclick = () => {
     const stop = banner.dataset.paused !== 'true';

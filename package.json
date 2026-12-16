@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "test:lighthouse": "node scripts/performance.mjs",
     "art:build": "node scripts/illustrations.mjs",
+    "test:avaliacao": "node scripts/avaliacao.mjs",
     "test:budgets": "node scripts/budgets.mjs",
     "test:markup": "node scripts/validate-pages.mjs",
     "local:install": "node scripts/local-service.mjs install",

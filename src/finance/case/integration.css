@@ -36,10 +36,26 @@
   content: '';
   inset: 0;
   z-index: -1;
-  background-image: url('/images/mar-1780.avif');
+  background: url('/images/navio.webp');
   background-repeat: no-repeat;
   background-size: var(--photoSize, cover);
   background-position: var(--photoPos, center 49%);
+}
+@supports (background-image: image-set(url('/images/navio.webp') type('image/webp'))) {
+  .sea::before {
+    background-image: image-set(
+      url('/images/mar-1780.avif') type('image/avif'),
+      url('/images/navio.webp') type('image/webp')
+    );
+  }
+  @media (max-width: 740px) {
+    .sea::before {
+      background-image: image-set(
+        url('/images/mar-890.avif') type('image/avif'),
+        url('/images/navio.webp') type('image/webp')
+      );
+    }
+  }
 }
 .sea::after {
   position: absolute;
@@ -132,9 +148,6 @@ a.brand {
   margin-top: 14px;
 }
 @media (max-width: 740px) {
-  .sea::before {
-    background-image: url('/images/mar-890.avif');
-  }
   .presets {
     gap: 6px;
   }

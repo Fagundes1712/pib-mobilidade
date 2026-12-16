@@ -34,7 +34,17 @@ const stages = [
   </section>
 </Layout>
 <style>
-  .company{padding-block:clamp(56px,9vw,132px);background:linear-gradient(90deg,#212121 18%,#212121e6 48%,#21212144),image-set(url('/images/terminal.avif') type('image/avif'),url('/images/terminal.webp') type('image/webp')) center/cover}
+  .company {
+    padding-block: clamp(56px, 9vw, 132px);
+    background: linear-gradient(90deg, #212121 18%, #212121e6 48%, #21212144),
+      #212121 url('/images/terminal.webp') center/cover;
+  }
+  @supports (background-image: image-set(url('/images/terminal.webp') type('image/webp'))) {
+    .company {
+      background-image: linear-gradient(90deg, #212121 18%, #212121e6 48%, #21212144),
+      image-set(url('/images/terminal.avif') type('image/avif'), url('/images/terminal.webp') type('image/webp'));
+    }
+  }
   h1{max-width:16ch;letter-spacing:-.025em;margin-top:1.5rem}
   .company .lead{color:#f6f6f4;max-width:53ch;margin-bottom:2.5rem}
   .company p:first-child{color:var(--gold);font-weight:600}
