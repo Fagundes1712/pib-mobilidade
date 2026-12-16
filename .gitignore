@@ -50,3 +50,6 @@ test-results/
 
 # Builds instalados para o serviço pessoal do macOS
 .local-releases/
+
+# Versão estática para acesso público
+dist-web/

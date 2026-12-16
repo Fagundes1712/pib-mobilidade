@@ -3,11 +3,12 @@ import { join } from 'node:path';
 import { HtmlValidate } from 'html-validate';
 import stylelint from 'stylelint';
 
+const output = process.argv.includes('--web') ? 'dist-web' : 'dist';
 const checker = new HtmlValidate();
-const pages = readdirSync('dist', { recursive: true }).filter((file) => file.endsWith('.html'));
+const pages = readdirSync(output, { recursive: true }).filter((file) => file.endsWith('.html'));
 if (!pages.includes('index.html')) throw Error('Execute npm run build antes de validar o HTML.');
 for (const file of pages) {
-  const path = join('dist', file);
+  const path = join(output, file);
   const report = await checker.validateFile(path);
   for (const result of report.results)
     for (const m of result.messages) {

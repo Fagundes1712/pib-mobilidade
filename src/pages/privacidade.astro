@@ -1,8 +1,18 @@
 ---
 import Layout from '../layouts/Layout.astro'
+import Document from '../layouts/Document.astro'
+const web = import.meta.env.PUBLIC_BORDAK_WEB === '1'
+const sections = [
+  ['dados', 'Leitura e simulação', 'Você pode explorar as páginas sem criar uma conta. A busca, o simulador e o roteiro de diagnóstico processam suas escolhas no navegador. O site da Bordak não transmite os termos pesquisados nem os valores das simulações para uma equipe comercial.', 'Os arquivos que você baixar ficam no destino escolhido no seu aparelho. Use dados fictícios ou agregados e evite informações confidenciais.'],
+  ['preferencias','Navegação e hospedagem','A Bordak não usa ferramentas próprias de medição de audiência ou de publicidade nesta versão. Para entregar as páginas e proteger o serviço, a infraestrutura de hospedagem pode processar dados técnicos como endereço IP, horário, navegador e endereço solicitado.'],
+  ['direitos','Escolhas de compartilhamento','Você decide se deseja compartilhar uma leitura. Ao abrir uma rede social pelo artigo, o endereço público do texto é repassado ao serviço escolhido. O tratamento feito nessa plataforma segue as regras dela. O site não recebe documentos nem pedidos com dados pessoais.']
+]
 import RequestForm from '../commercial/RequestForm.astro'
 import {notice} from '../commercial/catalog.mjs'
 ---
+{web ? (
+  <Document title="Aviso de privacidade" heading="Aviso de privacidade" category="Bordak" description="Veja como funcionam a navegação, os cálculos e o compartilhamento de artigos." {sections} noindex />
+) : (
 <Layout title="Aviso de privacidade" description="Entenda como o site da Bordak trata dados, controle a medição de uso e consulte o funcionamento do registro local." noindex>
   <article class="wrap inner privacy">
     <header>
@@ -52,6 +62,7 @@ import {notice} from '../commercial/catalog.mjs'
     </section>
   </article>
 </Layout>
+)}
 <style>
   .privacy{max-width:800px;line-height:1.68}
   .privacy h1{margin-top:18px}

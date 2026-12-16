@@ -29,6 +29,6 @@ const ref = (name: string) => code && code + '.' + name;
   <div class="legal" data-ref={ref('legal')}>
     <span>© {new Date().getFullYear()} Bordak</span>
     <a href="/acessibilidade">Acessibilidade</a><a href="/termos">Termos</a>
-    <a href="/privacidade">Privacidade</a><a href="/privacidade#preferencias">Preferências de privacidade</a>
+    <a href="/privacidade">Privacidade</a>{import.meta.env.PUBLIC_BORDAK_WEB !== '1' && <a href="/privacidade#preferencias">Preferências de privacidade</a>}
   </div>
 </footer>

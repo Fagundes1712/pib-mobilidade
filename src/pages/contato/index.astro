@@ -1,32 +1,50 @@
 ---
 import Layout from '../../layouts/Layout.astro'
 import RequestForm from '../../commercial/RequestForm.astro'
+import DiagnosticPlan from '../../commercial/DiagnosticPlan.astro'
 import { ArrowUpRight } from '@lucide/astro'
+
+const publicWeb = import.meta.env.PUBLIC_BORDAK_WEB === '1';
 ---
-<Layout title="Solicitar diagnóstico de fretes" description="Indique qual cobrança precisa de revisão e o volume de embarques. Conheça o escopo da conversa de diagnóstico da Bordak.">
+<Layout
+  title={publicWeb ? 'Preparar diagnóstico de fretes' : 'Solicitar diagnóstico de fretes'}
+  description={publicWeb
+    ? 'Escolha uma cobrança e o escopo da análise. Prepare um roteiro para conferir documentos, tarifas e eventos de transporte.'
+    : 'Indique qual cobrança precisa de revisão e o volume de embarques. Conheça o escopo da conversa de diagnóstico da Bordak.'}
+>
   <section class="contact-shell shell">
     <div class="contact-copy">
       <h1>Qual cobrança merece a primeira análise?</h1>
-      <p>Comece pela sua operação. O volume de embarques e a dúvida principal ajudam a definir quais tarifas, documentos e eventos conferir.</p>
+      <p>{publicWeb
+        ? 'Escolha o que precisa conferir. O roteiro indica quais documentos separar, que contas refazer e quem pode esclarecer a diferença.'
+        : 'Comece pela sua operação. O volume de embarques e a dúvida principal ajudam a definir quais tarifas, documentos e eventos conferir.'}</p>
       <p class="quote"><strong>Preço sob consulta em US$</strong><br/>A proposta inclui plataforma e volume. A Bordak não cobra percentual sobre a economia.</p>
       <a href="/exemplo">Ver exemplo de auditoria <ArrowUpRight size={19} aria-hidden="true"/></a>
     </div>
     <div class="contact-form">
-      <h2>Solicitar diagnóstico</h2>
-      <p class="contact-help">Os campos são obrigatórios, exceto quando indicado.</p>
-      <p class="local-alert"><strong>Registro local.</strong> Use apenas dados fictícios. O pedido fica salvo neste computador, sem envio à equipe comercial ou por e-mail.</p>
-      <RequestForm kind="diagnosticos"/>
+      {publicWeb ? <DiagnosticPlan /> : (
+        <Fragment>
+          <h2>Solicitar diagnóstico</h2>
+          <p class="contact-help">Os campos são obrigatórios, exceto quando indicado.</p>
+          <p class="local-alert"><strong>Registro local.</strong> Use apenas dados fictícios. O pedido fica salvo neste computador, sem envio à equipe comercial ou por e-mail.</p>
+          <RequestForm kind="diagnosticos"/>
+        </Fragment>
+      )}
     </div>
   </section>
   <section class="wrap inner next">
-    <h2>O que avaliar na primeira conversa</h2>
+    <h2>{publicWeb ? 'Como usar o roteiro' : 'O que avaliar na primeira conversa'}</h2>
     <div>
-      <h3>Escopo</h3>
-      <p>Escolha uma rota, um período e um tipo de cobrança. Identifique quem contratou o frete e quem confere a fatura.</p>
+      <h3>{publicWeb ? 'Divida a conferência' : 'Escopo'}</h3>
+      <p>{publicWeb
+        ? 'Compras confirma a tarifa vigente. Logística verifica os serviços e as datas. Finanças compara a fatura com o registro do pagamento.'
+        : 'Escolha uma rota, um período e um tipo de cobrança. Identifique quem contratou o frete e quem confere a fatura.'}</p>
     </div>
     <div>
-      <h3>Critério de análise</h3>
-      <p>Defina como comparar o resultado com a conferência atual. Documentos reais exigem um canal e regras de acesso acordados.</p>
+      <h3>{publicWeb ? 'Acompanhe a resposta' : 'Critério de análise'}</h3>
+      <p>{publicWeb
+        ? 'Separe as pendências das correções confirmadas. Para reconhecer uma recuperação, confira se o crédito aparece no registro financeiro.'
+        : 'Defina como comparar o resultado com a conferência atual. Documentos reais exigem um canal e regras de acesso acordados.'}</p>
     </div>
   </section>
 </Layout>

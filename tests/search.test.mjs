@@ -10,7 +10,8 @@ import {
   relatedGuides,
   themes,
 } from '../src/editorial/catalog.ts';
-import { filterReadings } from '../src/editorial/matcher.ts';
+import pages from '../src/editorial/pages.json' with { type: 'json' };
+import { createIndex, filterReadings } from '../src/editorial/matcher.ts';
 import { search, topics } from '../src/editorial/search.ts';
 
 test('O índice só expõe endereços locais públicos e cada título leva à própria página', () => {
@@ -143,4 +144,13 @@ test('As tabelas de rateio fecham e conciliação separa os três desfechos', ()
   }
   const credit = articles['do-alerta-ao-credito'].find((block) => block.kind === 'table');
   assert.deepEqual(credit.rows.map((row) => row[2]), ['Custo justificado', 'Cobrança evitada', 'Valor recuperado']);
+});
+
+test('O roteiro é pesquisável no site público e a conversão leva ao simulador', () => {
+  const web = createIndex(pages, true);
+  for (const term of ['contato', 'diagnóstico', 'roteiro']) {
+    assert.equal(web.search(term)[0]?.href, '/contato');
+    assert.ok(!search(term).some(topic => topic.href === '/contato'));
+  }
+  assert.ok(web.search('câmbio').some(topic => topic.href === '/simulador'));
 });

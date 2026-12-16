@@ -1,0 +1,172 @@
+---
+import { Download } from '@lucide/astro';
+
+const priorities = [
+  {
+    id: 'tarifa',
+    label: 'Tarifa de frete',
+    checks: [
+      'Separe a cotação aceita, o contrato e os aditivos que valiam no embarque.',
+      'Confira a rota, a moeda, o tipo de contêiner e a unidade de cobrança na fatura.',
+      'Refaça a conta com a tarifa e o câmbio previstos no acordo.',
+    ],
+    next: 'Peça à equipe de Compras que confirme qual tabela justifica a tarifa faturada.',
+  },
+  {
+    id: 'servico',
+    label: 'Serviço repetido',
+    checks: [
+      'Agrupe as cobranças pelo contêiner, pelo prestador e pelo serviço.',
+      'Relacione cada cobrança a uma ordem de serviço, com data e horário.',
+      'Verifique se houve outra movimentação autorizada antes de concluir que há repetição.',
+    ],
+    next: 'Peça à equipe de Logística o registro do segundo serviço. Se faltar, solicite a comprovação ao prestador.',
+  },
+  {
+    id: 'diarias',
+    label: 'Sobre-estadia',
+    checks: [
+      'Confirme os dias livres e a regra para contar o primeiro e o último dia.',
+      'Localize os registros de entrada, retirada e devolução do contêiner vazio.',
+      'Confira se o contrato separa os prazos dentro e fora do terminal. Aplique a tarifa de cada período.',
+    ],
+    next: 'Compare a sua contagem com a memória de cálculo do armador. Mantenha em aberto os dias sem evidência.',
+  },
+  {
+    id: 'documentos',
+    label: 'Documento ausente',
+    checks: [
+      'Vincule a fatura ao conhecimento de embarque e ao número do contêiner.',
+      'Identifique o evento sem comprovante e a cobrança que depende dele.',
+      'Separe essa cobrança do total comparável até confirmar a evidência.',
+    ],
+    next: 'Solicite ao responsável pelo evento um registro com local, data e identificação do contêiner.',
+  },
+];
+const scopes = [
+  { id: 'embarque', label: 'Um embarque', note: 'Reúna as faturas do mesmo embarque e marque a linha que originou a dúvida.' },
+  { id: 'rota', label: 'Uma rota', note: 'Compare embarques com a mesma origem, destino e tipo de equipamento. Separe as vigências de cada tarifa.' },
+  { id: 'periodo', label: 'Um período', note: 'Defina as datas de início e fim. Agrupe os embarques por prestador para localizar cobranças recorrentes.' },
+];
+---
+<div id="diagnostic-plan">
+  <h2>Preparar diagnóstico</h2>
+  <p class="privacy">O navegador prepara o roteiro aqui mesmo. Suas escolhas ficam nesta página.</p>
+  <fieldset>
+    <legend>O que você quer conferir?</legend>
+    <div class="options">
+      {priorities.map((item, index) => (
+        <label>
+          <input type="radio" name="plan-priority" value={item.id} checked={index === 0}/>
+          {item.label}
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Qual é o escopo da análise?</legend>
+    <div class="options">
+      {scopes.map((item, index) => (
+        <label>
+          <input type="radio" name="plan-scope" value={item.id} checked={index === 0}/>
+          {item.label}
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  <div class="result" aria-live="polite">
+    <h3>Seu roteiro de conferência</h3>
+    {scopes.map(item => (
+      <p data-scope={item.id}><strong>{item.label}</strong> · {item.note}</p>
+    ))}
+    {priorities.map(item => (
+      <div data-priority={item.id}>
+        <h4>{item.label}</h4>
+        <ol>{item.checks.map(check => <li>{check}</li>)}</ol>
+        <p><strong>Próximo passo</strong> · {item.next}</p>
+      </div>
+    ))}
+  </div>
+  <button type="button" id="plan-download" class="btn" hidden>
+    <Download size={18} aria-hidden="true"/> Baixar roteiro em TXT
+  </button>
+  <p role="status" id="plan-status"></p>
+</div>
+
+<script>
+  const plan = document.querySelector<HTMLElement>('#diagnostic-plan');
+  if (plan) {
+    const button = plan.querySelector<HTMLButtonElement>('#plan-download')!;
+    const status = plan.querySelector<HTMLElement>('#plan-status')!;
+    plan.addEventListener('change', () => { status.textContent = ''; });
+    button.addEventListener('click', () => {
+      const scope = plan.querySelector<HTMLInputElement>('input[name="plan-scope"]:checked')!.value;
+      const priority = plan.querySelector<HTMLInputElement>('input[name="plan-priority"]:checked')!.value;
+      const context = Array.from(plan.querySelectorAll<HTMLElement>('[data-scope]')).find(el => el.dataset.scope === scope);
+      const steps = Array.from(plan.querySelectorAll<HTMLElement>('[data-priority]')).find(el => el.dataset.priority === priority);
+      if (!context || !steps) return;
+      const content = [
+        'Bordak · Roteiro de conferência de fretes',
+        context.textContent,
+        '',
+        steps.querySelector('h4')!.textContent,
+        ...Array.from(steps.querySelectorAll('li'), item => '[ ] ' + item.textContent),
+        '',
+        steps.querySelector('p')!.textContent,
+      ].join('\r\n');
+      try {
+        const file = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(file);
+        try {
+          link.href = url;
+          link.download = 'Bordak-roteiro-de-conferencia.txt';
+          link.click();
+          status.textContent = 'Roteiro preparado no navegador.';
+        } finally {
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        }
+      } catch {
+        status.textContent = 'Não foi possível gerar o arquivo. Selecione e copie o roteiro acima.';
+      }
+    });
+    button.hidden = false;
+  }
+</script>
+
+<style>
+  #diagnostic-plan { line-height: 1.5; overflow-wrap: anywhere; }
+  .privacy, #plan-status { margin-block-start: .65rem; color: var(--muted); font-size: .93rem; }
+  fieldset { border: 0; min-inline-size: 0; padding: 0; margin: 1.4rem 0 0; }
+  legend { padding: 0; font-weight: 600; margin-bottom: .5rem; }
+  .options { display: flex; flex-wrap: wrap; gap: .5rem; }
+  label {
+    flex: 1 1 11rem; min-height: 44px; cursor: pointer; border-radius: .4rem;
+    background: white; display: flex; align-items: center; gap: .6rem;
+    padding: .6rem .85rem; border: 1px solid #818487; font-size: .94rem;
+  }
+  label:hover, label:has(:checked) { border-color: var(--teal); background: var(--cream); }
+  label:focus-within { outline: 3px solid var(--teal); outline-offset: 2px; }
+  input { flex-shrink: 0; width: 1rem; height: 1rem; margin: 0; accent-color: var(--teal); }
+  .result { margin-block: 1.6rem; border-left: 4px solid var(--gold); background: white; padding: 1.2rem; }
+  .result h3 { margin: 0; font-size: 1.2rem; }
+  .result h4 { margin-block: 1rem .45rem; color: var(--teal); font-weight: 650; }
+  .result p { margin-top: .7rem; }
+  ol { margin: 0; padding-inline-start: 1.4rem; }
+  li + li { margin-top: .55rem; }
+  li::marker { color: var(--teal); font-weight: 650; }
+  #plan-download { max-width: 100%; }
+  #plan-download[hidden] { display: none; }
+  /* As escolhas alteram o roteiro mesmo sem JavaScript. */
+  #diagnostic-plan:has([value="tarifa"]:checked) [data-priority]:not([data-priority="tarifa"]),
+  #diagnostic-plan:has([value="servico"]:checked) [data-priority]:not([data-priority="servico"]),
+  #diagnostic-plan:has([value="diarias"]:checked) [data-priority]:not([data-priority="diarias"]),
+  #diagnostic-plan:has([value="documentos"]:checked) [data-priority]:not([data-priority="documentos"]),
+  #diagnostic-plan:has([value="embarque"]:checked) [data-scope]:not([data-scope="embarque"]),
+  #diagnostic-plan:has([value="rota"]:checked) [data-scope]:not([data-scope="rota"]),
+  #diagnostic-plan:has([value="periodo"]:checked) [data-scope]:not([data-scope="periodo"]) { display: none; }
+  @media print {
+    fieldset, #plan-download, #plan-status { display: none; }
+    .result { break-inside: avoid; }
+  }
+</style>

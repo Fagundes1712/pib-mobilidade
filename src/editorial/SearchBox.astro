@@ -35,7 +35,7 @@ const resultsTitle = directory ? 'Resultados no diretório' :
     pending ??= fetch(indexUrl, { credentials: 'omit', signal: AbortSignal.timeout(8000) })
       .then(async response => {
         if (!response.ok) throw new Error('Índice indisponível.');
-        return createIndex(await response.json());
+        return createIndex(await response.json(), import.meta.env.PUBLIC_BORDAK_WEB === '1');
       }).catch(error => {
         pending = undefined;
         throw error;

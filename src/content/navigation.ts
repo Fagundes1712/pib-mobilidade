@@ -102,7 +102,7 @@ export const families = [
       ['Sobre a empresa', 'Conheça o escopo do trabalho.', '/empresa'],
       ['Segurança e dados', 'Entenda o acesso a documentos.', '/seguranca'],
       ['Acessibilidade', 'Saiba como comunicar uma barreira.', '/acessibilidade'],
-      ['Contato', 'Prepare um pedido de diagnóstico.', '/contato'],
+      ['Diagnóstico de fretes', 'Defina o escopo da análise.', '/contato'],
     ].map(([title, description, href]) => ({ title, description, href, icon: icons[iconIndex++] })),
   },
 ];

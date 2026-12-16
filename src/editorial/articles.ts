@@ -84,7 +84,7 @@ export const articles: Record<Guide['slug'], Block[]> = {
     ),
     h2('Próximos passos'),
     p(link('Simular o impacto', '/simulador')),
-    p(link('Solicitar diagnóstico', '/contato')),
+    p(link('Preparar diagnóstico', '/contato')),
   ],
   'do-alerta-ao-credito': [
     p(

@@ -42,9 +42,16 @@ function isEntry(value: unknown): value is Entry {
   );
 }
 
-export function createIndex(pages: unknown) {
+export function createIndex(pages: unknown, publicWeb = false) {
   if (!Array.isArray(pages) || !pages.length || !pages.every(isEntry)) throw new Error('Índice inválido.');
   const catalog: Entry[] = [
+    ...(publicWeb ? [{
+      group: 'Soluções',
+      href: '/contato',
+      title: 'Preparar roteiro de diagnóstico',
+      description: 'Escolha o escopo e a cobrança para baixar uma lista de conferência.',
+      keywords: 'contato frete checklist tarifa serviço repetido sobre-estadia documento ausente',
+    }] : []),
     ...pages,
     ...guides.map((guide) => ({
       group: 'Leitura',
