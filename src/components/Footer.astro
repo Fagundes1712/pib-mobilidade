@@ -9,9 +9,10 @@ const ref = (name: string) => code && code + '.' + name;
   <div class="bound foot-main" data-ref={ref('group')}>
     <div class="foot-head" data-ref={ref('footTop')}>
       <a href="/" aria-label="Bordak, página inicial" class="wordmark">Bordak</a>
-      <p>Leia os guias de auditoria de fretes</p>
+      <p>Biblioteca de auditoria de fretes</p>
       <div class="subscribe" data-ref={ref('subscribe')}>
-        <a class="guides" href="/conteudos" data-ref={ref('mail')}>Ver guias <ArrowUpRight size={22} aria-hidden="true"/></a>
+        <a class="guides" href="/conteudos#tipo=artigo" data-ref={ref('mail')}>Ler artigos <ArrowUpRight size={20} aria-hidden="true"/></a>
+        <a class="btn dark" href="/conteudos#tipo=guia">Ver guias <ArrowUpRight size={18} aria-hidden="true"/></a>
       </div>
     </div>
     <nav class="foot-cols" aria-label="Rodapé" data-ref={ref('footLinks')}>

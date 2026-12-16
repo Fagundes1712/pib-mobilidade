@@ -6,16 +6,16 @@ const inputs = [
 ] as const;
 const outputs = [['Conta refeita',CircleCheck],['Pendências',CircleAlert],['Relatório',FileCheck]] as const;
 const steps = [
-  ['Leitura documental','Localize o valor e o trecho de origem.',ScanText],
-  ['Regras de cálculo','Aplique a tarifa vigente aos eventos cobertos.',Calculator],
-  ['Revisão humana','Confirme a prova ou peça o dado ausente.',UserRoundCheck],
+  ['Leitura documental','Localize a tarifa do contrato e o valor da fatura de frete marítimo.',ScanText],
+  ['Regras de cálculo','Recalcule o valor com a tarifa em vigor na data do embarque e o câmbio acordado.',Calculator],
+  ['Revisão humana','Valide cada diferença com o responsável ou peça o registro do serviço ao terminal.',UserRoundCheck],
 ] as const;
 ---
 <section class="shell dark slab spaced process" data-ref="H.dark">
   <div class="gutter"><div class="bound">
     <div class="center" data-ref="H.center">
-      <h2>Do documento à decisão</h2>
-      <p class="copy">A IA pode localizar dados nos documentos. A regra refaz a conta e a pessoa responsável decide se há base para contestar.</p>
+      <h2>Da leitura do contrato à revisão de cada cobrança</h2>
+      <p class="copy">A IA pode localizar tarifas e datas nos documentos. A regra de cálculo refaz a conta e a pessoa responsável decide se há base para contestar.</p>
     </div>
     <div class="diagram" data-ref="H.diagram">
       <div class="stage" data-ref="H.dStage">
@@ -38,7 +38,7 @@ const steps = [
         </svg>
         {[inputs, outputs].map((items,j) => <>
           {j===1 && <section class="nucleus" data-ref="H.core">
-            <h3 class="cap-tab" data-ref="H.tab"><strong>Bordak</strong><span>Método de auditoria</span></h3>
+            <h3 class="cap-tab" data-ref="H.tab"><strong>Bordak</strong><span>Auditoria</span></h3>
             <div class="levels"><div class="layers" data-ref="H.layers">
               {steps.map(([title,copy,Icon],i)=>
                 <div class="level" data-ref={!i?'H.layer':undefined}>
@@ -107,5 +107,5 @@ const steps = [
   .diagram:not([data-ready]) .ports{padding:0}
   @media(width>=992px){.diagram[data-ready] .level{display:grid;grid-template-columns:24px 1fr}.diagram[data-ready] .port{font-size:1rem}}
   @media(width<992px){.layers{gap:8px}.level{min-height:auto}.level p{min-height:42px}.port span{width:44px;height:44px}.nucleus:before,.nucleus:after{display:none}}
-  @media(width<500px){.level p{min-height:63px}}
+  @media(width<410px){.level p{min-height:4.5em}}
 </style>

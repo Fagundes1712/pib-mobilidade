@@ -42,7 +42,6 @@ function show(i: number, announce = true) {
     s.inert = j !== selected;
   });
   track.style.transform = 'translateX(-' + (slides[selected].offsetLeft - slides[0].offsetLeft) + 'px)';
-  track.style.height = slides[selected].offsetHeight + 'px';
   if (announce)
     document.getElementById('slide-status')!.textContent =
       'Decisão ' + (selected + 1) + ' de ' + slides.length;
@@ -51,7 +50,7 @@ previous.onclick = () => show(selected - 1);
 next.onclick = () => show(selected + 1);
 let start: { x: number; y: number; time: number } | undefined;
 track.addEventListener('pointerdown', (event) => {
-  if (!event.isPrimary) {
+  if (!event.isPrimary || (event.target instanceof Element && event.target.closest('a,button'))) {
     start = undefined;
     return;
   }

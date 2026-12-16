@@ -2,8 +2,7 @@
 import type { Guide } from './catalog';
 interface Props { guide: Guide; minutes: number }
 const { guide, minutes } = Astro.props;
-const mainArticle = guide.theme === 'custos';
-const titleLines = mainArticle ? ['Como separar', 'custo logístico', 'de diferença', 'recuperável'] : [guide.title];
+const mainArticle = guide.slug === 'custos-de-importacao';
 ---
 <section class="shell cover" data-ref="E.cap" aria-labelledby="titulo">
   <div class="artboard" aria-hidden="true">
@@ -36,7 +35,7 @@ const titleLines = mainArticle ? ['Como separar', 'custo logístico', 'de difere
   <div class="gutter">
     <div class="bound" data-ref="E.frame">
       <div class="cover-copy" data-ref="E.herotext">
-        <h1 id="titulo" data-ref="E.firstTitle">{titleLines.map((line, i) => <span>{i ? ' ' : ''}{line}</span>)}</h1>
+        <h1 id="titulo" data-ref="E.firstTitle">{guide.title}</h1>
         <p data-ref="E.subtitle">{guide.description}</p>
         <div class="byline" data-ref="E.by">
           <img src="/favicon.svg" width="48" height="48" alt="" data-ref="E.avatar" />
@@ -57,16 +56,21 @@ const titleLines = mainArticle ? ['Como separar', 'custo logístico', 'de difere
   .shade { background: linear-gradient(90deg, #212121, rgb(22 22 22 / .6) 56%, rgb(30 30 30 / 0)) }
   .byline { inline-size: min(18.96rem, 100%) }
   .byline img { flex: none }
-  .byline > div { flex: 1; min-width: 0 }
+  .byline > div { flex: 1; min-width: 0; display: grid; gap: .125rem }
   .byline time { display: block }
-  @media (width >= 992px) { h1 span { display: block } }
+  .byline strong { line-height: 1.25rem }
+  h1 { text-wrap: balance }
+  @media (width >= 992px) {
+    h1 { letter-spacing: .01em }
+  }
   @media (width < 992px) {
     .shade { background: linear-gradient(90deg, #212121, rgb(31 31 31 / .65)) }
-    .byline strong { font-size: .9375rem }
+    .byline strong { font-size: .9375rem; max-width: 13.5rem }
   }
   @media (width < 768px) {
     .byline { inline-size: min(17.465rem, 100%) }
     .byline strong { font-size: .875rem }
+    .byline time { max-width: 12.25rem }
   }
   @media (width < 480px) { .byline { inline-size: min(16.965rem, 100%) } }
 </style>

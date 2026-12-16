@@ -8,6 +8,9 @@ import {
   positions,
 } from '../src/commercial/catalog.mjs';
 
+// The erasure task and the worker must agree even between hourly maintenance runs.
+export const retention = Object.freeze({ request: 90 * 86400, subscriber: 365 * 86400 });
+
 export class Rejection extends Error {
   constructor(status, errors = [], retry) {
     super('Requisição não aceita');

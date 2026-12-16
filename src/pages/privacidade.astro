@@ -37,8 +37,8 @@ import {notice} from '../commercial/catalog.mjs'
           <p>Sem JavaScript, a medição permanece desligada. Escolha sua preferência para quando os scripts voltarem a funcionar.</p>
           <form method="post" id="form-preferencias" action="/api/v1/preferencias">
             <input type="hidden" name="aviso" value={notice}/>
-            <button class="btn outline" name="medicao" value="false">Recusar opcionais</button>
-            <button class="btn outline" name="medicao" value="true">Aceitar opcionais</button>
+            <button type="submit" class="btn outline" name="medicao" value="false">Recusar opcionais</button>
+            <button type="submit" class="btn outline" name="medicao" value="true">Aceitar opcionais</button>
           </form>
         </noscript>
       </div>

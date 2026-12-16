@@ -1,5 +1,5 @@
 ---
-import { Link } from '@lucide/astro';
+import { Link, Library, Printer, FileSearch } from '@lucide/astro';
 const path = Astro.url.pathname.replace(/\/$/, '');
 const canonical = Astro.site?.protocol === 'https:' ? new URL(path, Astro.site).href : undefined;
 const encoded = canonical && encodeURIComponent(canonical);
@@ -9,9 +9,11 @@ const networks = [
   { name: 'X', url: 'https://twitter.com/intent/tweet?url=' },
 ];
 ---
-<aside class="rail" aria-label="Compartilhar artigo" data-ref="E.rail">
+<aside class="rail" aria-label="Opções de leitura" data-ref="E.rail">
+  <details class="share-drawer" open>
+  <summary>Opções</summary>
   <div class="share-panel" data-ref="E.sticky">
-    <p class="share-title">Compartilhar artigo</p>
+    <p class="share-title">{encoded ? 'Compartilhar leitura' : 'Opções de leitura'}</p>
     <div class="share-list" data-ref="E.share">
       {encoded && networks.map(({ name, url }, i) => (
         <a class="share-item" href={url + encoded} title={'Compartilhar no ' + name}
@@ -26,18 +28,42 @@ const networks = [
           </svg>
         </a>
       ))}
-      <button type="button" class:list={['share-item', { local: !encoded }]} aria-label="Copiar link" title="Copiar link"
+      <button type="button" class="share-item" aria-label="Copiar link" title="Copiar link"
         data-track="share" data-address={canonical || path} data-ref={!encoded ? 'E.social' : undefined} hidden>
         <Link size={21} aria-hidden="true"/>
-        {!encoded && <span class="copy-label">Copiar link</span>}
+
       </button>
+      {!encoded && <>
+        <button type="button" class="share-item" title="Imprimir ou salvar em PDF" aria-label="Imprimir ou salvar em PDF" data-print hidden>
+          <Printer size={18} aria-hidden="true"/>
+        </button>
+        <a class="share-item" href="/exemplo" title="Conferir o embarque EX-01" aria-label="Conferir o embarque EX-01">
+          <FileSearch size={18} aria-hidden="true"/>
+        </a>
+        <a class="share-item" href="/conteudos" title="Todos os artigos e guias" aria-label="Todos os artigos e guias">
+          <Library size={18} aria-hidden="true"/>
+        </a>
+      </>}
     </div>
     <p role="status" class="copy-status"></p>
     <input readonly hidden type="text" aria-label="Endereço do artigo" />
     <noscript>Copie o endereço do artigo na barra de navegação do navegador.</noscript>
   </div>
+  </details>
 </aside>
 <script>
+  const drawer = document.querySelector<HTMLDetailsElement>('.share-drawer')!;
+  const desktop = matchMedia('(min-width: 768px)');
+  function positionDrawer() {
+    drawer.open = desktop.matches;
+  }
+  positionDrawer();
+  desktop.addEventListener('change', positionDrawer);
+  const print = drawer.querySelector<HTMLButtonElement>('[data-print]');
+  if (print) {
+    print.hidden = false;
+    print.addEventListener('click', () => window.print());
+  }
   const copy = document.querySelector<HTMLButtonElement>('[data-address]');
   if (copy) {
     const message = document.querySelector<HTMLElement>('.copy-status')!;
@@ -61,25 +87,29 @@ const networks = [
   }
 </script>
 <style>
-  .share-panel { padding-top: 3rem; padding-bottom: 1.6875rem; overflow-wrap: anywhere }
-  .share-title { margin-bottom: .75rem; font-weight: 600 }
-  .share-list { width: fit-content; gap: 0; align-items: center; margin-inline-start: -.25rem }
+  .share-drawer { position: sticky; top: 7.5rem }
+  summary, .share-drawer:not([open]) .share-panel { display: none }
+  .share-panel { position: static; overflow-wrap: anywhere }
+  .share-title { margin-bottom: 2rem; font-weight: 600 }
+  .share-list { width: fit-content; gap: .5rem; align-items: center }
+  .share-item { width: 35px; height: 35px }
+  .share-item::before { inset: 0 }
+  .share-item::after { content: ''; position: absolute; inset: -4px }
   .share-item:hover::before { background: var(--gold) }
-  .share-item.local {
-    display: inline-flex;
-    gap: .875rem;
-    width: auto;
-    max-width: 100%;
-    padding-inline-start: .71875rem;
-  }
-  .share-item.local::before { width: 35px }
-  .share-item.local :global(svg) { flex: none }
-  .copy-label { text-align: left; font-size: .875rem }
-  .copy-status:not(:empty) { font-size: .875rem; margin-top: .5rem; font-weight: 500 }
+  .copy-status:not(:empty) { font-size: .875rem; margin-top: .75rem; font-weight: 500 }
   input { width: 100%; min-height: 44px; padding: .5rem; margin-top: .5rem; border: 1px solid var(--muted) }
   @media (768px <= width < 992px) {
-    .share-panel { padding: 2.5rem .5rem 1.25rem 1.25rem }
+    .share-drawer { margin-top: 1.5rem }
   }
-  @media (width < 768px) { .share-panel { padding: 1rem; margin-top: 2rem } }
-  @media (height < 440px) { .share-panel { position: static } }
+  @media (width < 768px) {
+    .share-drawer { position: static; margin-top: 1rem }
+    summary { display: list-item; width: fit-content; padding: .75rem .625rem; cursor: pointer; font-weight: 600; border-radius: var(--r1); background: var(--paper-2) }
+    .share-panel { margin-top: .5rem }
+    .share-title { margin-bottom: 1rem }
+    .share-list { gap: .75rem }
+    .share-item { width: 44px; height: 44px }
+    :global(.overview) + .rail .share-drawer { margin-top: 0 }
+    :global(.overview) + .rail summary { margin-inline-start: auto }
+  }
+  @media (height < 440px) { .share-drawer { position: static } }
 </style>

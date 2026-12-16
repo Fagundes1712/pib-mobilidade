@@ -1,7 +1,14 @@
 ---
 import { ArrowRight, Calculator, Printer, RotateCcw } from '@lucide/astro';
 import { sample, simulate, variantNames } from './roi';
+import { units } from './cambio';
 import './finance.css';
+
+const exchangeFields = [
+  ['amount', 'Valor em dólares (USD)', 'text'],
+  ['quote', 'Reais por dólar', 'text'],
+  ['date', 'Data da cotação', 'date'],
+] as const;
 
 const costs = [
   ['spend', 'Despesa logística coberta', 'R$'],
@@ -63,13 +70,42 @@ const fixtures = simulate(sample).results;
               <div class="field">
                 <label for={id}>{label} <span class="sr-only">em reais (obrigatório)</span></label>
                 <div class="input"><span aria-hidden="true">{unit}</span>
-                  <input id={id} data-key={id} required inputmode="decimal" aria-describedby={'limits error-' + id} />
+                  <input type="text" id={id} data-key={id} required inputmode="decimal" aria-describedby={'limits error-' + id} />
                 </div>
                 <span class="error" id={'error-' + id}></span>
               </div>
             ))}
           </div>
           <p class="fine">Os três valores são obrigatórios. Use zero se não houver custo. Os cálculos ficam neste navegador.</p>
+          <details id="fx-panel">
+            <summary>Converter de dólar para real <span>(opcional)</span></summary>
+            <p class="fine">A proposta da Bordak é em dólares (USD). Use esta conversão apenas para comparar o retorno em reais. Os dados ficam neste navegador.</p>
+            <p class="fine" id="fx-help">Informe o valor em dólares com até duas casas e a cotação com até quatro casas decimais. Use vírgula para os decimais. A cotação e a data são de sua escolha.</p>
+            <div class="fields exchange">
+              <div class="field">
+                <label for="fx-unit">Unidade da proposta</label>
+                <select id="fx-unit" aria-describedby="fx-unit-error">
+                  <option value="">Selecione a unidade</option>
+                  {Object.entries(units).map(([key, unit]) => <option value={key}>{unit.label}</option>)}
+                </select>
+                <span class="error" id="fx-unit-error"></span>
+              </div>
+              {exchangeFields.map(([id, label, kind]) => (
+                <div class="field">
+                  <label for={'fx-' + id}>{label}</label>
+                  <input type={kind} id={'fx-' + id} inputmode={kind === 'text' ? 'decimal' : undefined}
+                    aria-describedby={'fx-help fx-' + id + '-error'} />
+                  <span class="error" id={'fx-' + id + '-error'}></span>
+                </div>
+              ))}
+            </div>
+            <p class="fine">Multiplicamos o valor pela cotação, mantendo a unidade. Arredondamos ao centavo mais próximo, com meio centavo para cima. Sem acréscimo de impostos, taxas ou inflação.</p>
+            <button type="button" id="fx-convert" class="plain">Converter para reais</button>
+            <p role="status" id="fx-summary"></p>
+            <button type="button" id="fx-apply" class="btn dark" hidden>Aplicar ao custo</button>
+            <p role="status" id="fx-applied"></p>
+            <p class="fine">Aplicar substitui o custo escolhido. Para atualizar esse custo após mudar a cotação, converta e aplique novamente.</p>
+          </details>
           <details id="roi-extra">
             <summary>Volume e produtividade <span>(opcional)</span></summary>
             <p class="fine" id="volume-help">Use o mesmo período e escopo da despesa. Informe quantidades inteiras de até 9 dígitos. As horas aceitam mais duas casas decimais. Informe também as horas se preencher o custo por hora ou o tempo liberado.</p>
@@ -78,7 +114,7 @@ const fixtures = simulate(sample).results;
                 <div class="field">
                   <label for={id}>{label}{unit === 'R$' && <span class="sr-only"> em reais</span>}</label>
                   <div class="input"><span aria-hidden="true">{unit}</span>
-                    <input id={id} data-key={id} inputmode={unit === 'un.' ? 'numeric' : 'decimal'} aria-describedby={'volume-help error-' + id} />
+                    <input type="text" id={id} data-key={id} inputmode={unit === 'un.' ? 'numeric' : 'decimal'} aria-describedby={'volume-help error-' + id} />
                   </div>
                   <span class="error" id={'error-' + id}></span>
                 </div>
@@ -103,7 +139,7 @@ const fixtures = simulate(sample).results;
                   <div class="field">
                     <label for={key+i}>{label} <span class="sr-only">em % · {name}</span></label>
                     <div class="input">
-                      <input id={key+i} data-key={key+i} inputmode="decimal" aria-describedby={'rate-help error-' + key + i} />
+                      <input type="text" id={key+i} data-key={key+i} inputmode="decimal" aria-describedby={'rate-help error-' + key + i} />
                       <span aria-hidden="true">%</span>
                     </div>
                     <span class="error" id={'error-' + key + i}></span>
@@ -144,11 +180,11 @@ const fixtures = simulate(sample).results;
         ))}
       </figure>
       <div class="scenario-results">
-        {variantNames.map(() => (
+        {variantNames.map((name) => (
           <article data-result>
-            <h3></h3>
+            <h3>{name}</h3>
             <table>
-              <caption class="sr-only"></caption>
+              <caption class="sr-only">Cenário {name}</caption>
               <tbody>
                 {[...rates, ...metrics].map(([key, label]) => <tr><th scope="row">{label}</th><td data-stat={key}></td></tr>)}
               </tbody>
@@ -163,6 +199,7 @@ const fixtures = simulate(sample).results;
       </div>
       <h3>Premissas da comparação</h3>
       <dl id="roi-context"></dl>
+      <div class="fine" id="fx-context"></div>
       <p class="fine">Fórmula 1.0 · Reais nominais em 12 meses. Sem desconto financeiro, tributos, sazonalidade ou capital de giro. Os valores são estimativas. Guarde o relatório com os cuidados de um documento confidencial.</p>
       <div class="tool-actions no-print">
         <button id="roi-print" class="btn dark" data-track="print" type="button"><Printer size={18} aria-hidden="true" />Imprimir simulação</button>
@@ -204,6 +241,7 @@ const fixtures = simulate(sample).results;
 </div>
 <script>
   import './calculator';
+  import './cambio-form';
 </script>
 
 <style>
@@ -227,6 +265,11 @@ const fixtures = simulate(sample).results;
   summary { min-height: 44px; padding-block: .7rem; cursor: pointer; font-weight: 550; }
   summary span { color: var(--muted); font-weight: 400; }
   .finance-tool .fields + p, .finance-tool details .fields { margin-top: 1rem; }
+  .exchange { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .exchange :is(input, select) { width: 100%; min-width: 0; padding: .5rem .625rem; border: 1px solid #787878; border-radius: .4rem; background: white }
+  .exchange [aria-invalid="true"] { border-color: #9f2416; background: #fff7f2 }
+  #fx-help, #fx-context :global(p), #fx-apply, #fx-applied:not(:empty), #fx-applied + p { margin-top: .75rem }
+  #fx-summary, #fx-applied { color: var(--teal); font-weight: 600 }
   fieldset { border: 0; padding: 0; margin: 1.4rem 0; min-width: 0; }
   legend { color: var(--teal); font-weight: 650; padding: 0; margin-bottom: .5rem; }
   #roi-message { color: var(--teal); font-weight: 600; }

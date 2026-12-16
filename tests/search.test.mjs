@@ -7,8 +7,10 @@ import {
   guides,
   hashFromFilters,
   matches,
+  relatedGuides,
   themes,
 } from '../src/editorial/catalog.ts';
+import { filterReadings } from '../src/editorial/matcher.ts';
 import { search, topics } from '../src/editorial/search.ts';
 
 test('O índice só expõe endereços locais públicos e cada título leva à própria página', () => {
@@ -82,9 +84,12 @@ test('Valores desconhecidos, nomes herdados e filtros duplicados são descartado
 });
 
 test('Cada leitura tem dois relacionados distintos, está indexada e tem tempo proporcional ao texto', () => {
-  assert.equal(new Set(guides.map((guide) => guide.slug)).size, 3);
+  assert.equal(new Set(guides.map((guide) => guide.slug)).size, 6);
   for (const guide of guides) {
-    assert.equal(guides.filter((other) => other.slug !== guide.slug).length, 2);
+    const related = relatedGuides(guide);
+    assert.equal(related.length, 2);
+    assert.equal(new Set([guide, ...related].map((item) => item.slug)).size, 3);
+    assert.ok(related.every((item) => guides.includes(item)));
     const blocks = articles[guide.slug];
     assert.ok(readingTime(blocks) > 0);
     assert.equal(search(guide.title)[0]?.href, '/conteudos/' + guide.slug);
@@ -95,7 +100,7 @@ test('Cada leitura tem dois relacionados distintos, está indexada e tem tempo p
   const main = articles['custos-de-importacao'];
   assert.equal(main.filter((block) => block.kind === 'paragraph').length, 15);
   assert.equal(main.filter((block) => block.kind === 'heading').length, 1);
-  assert.equal(readingTime(main), 3);
+  assert.equal(readingTime(main), 5);
   assert.equal(readingTime([{ kind: 'paragraph', parts: ['palavra '.repeat(201)] }]), 2);
 });
 
@@ -112,4 +117,30 @@ test('Catálogo corrompido ou com destinos externos é rejeitado antes de criar 
   ]) {
     assert.throws(() => createIndex(unsafe), /Índice inválido/);
   }
+});
+
+
+test('A biblioteca filtra por termos independentes de acentos e por tipo de leitura', () => {
+  assert.deepEqual(filterReadings(' '), guides);
+  assert.equal(filterReadings('rateio SKU')[0]?.slug, 'rateio-de-frete-por-produto');
+  assert.equal(filterReadings('INTELIGENCIA humana')[0]?.slug, 'ia-na-auditoria-de-fretes');
+  assert.equal(filterReadings('conciliacao credito')[0]?.slug, 'do-alerta-ao-credito');
+  for (const query of ['...', 'semresultado123', ' '.repeat(100) + 'custo']) {
+    assert.deepEqual(filterReadings(query), []);
+  }
+  for (const [hash, count] of [['#tipo=artigo', 4], ['#tipo=guia', 2], ['#tema=custos&tipo=artigo', 2]]) {
+    assert.equal(guides.filter((guide) => matches(guide, filtersFromHash(hash))).length, count);
+  }
+});
+
+test('As tabelas de rateio fecham e conciliação separa os três desfechos', () => {
+  const allocation = articles['rateio-de-frete-por-produto'].find((block) => block.kind === 'table');
+  for (const [, a, b, total] of allocation.rows) {
+    const amount = (cell) => Number(cell.split('R$ ')[1].replace(/\./g, ''));
+    assert.equal(amount(a) + amount(b), amount(total));
+    assert.equal(amount(total), 12000);
+    assert.equal(parseInt(a, 10) + parseInt(b, 10), 100);
+  }
+  const credit = articles['do-alerta-ao-credito'].find((block) => block.kind === 'table');
+  assert.deepEqual(credit.rows.map((row) => row[2]), ['Custo justificado', 'Cobrança evitada', 'Valor recuperado']);
 });

@@ -38,6 +38,11 @@
   cursor: pointer;
 }
 .finance-tool .plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+
   background: none;
   border: 0;
   padding: 0.3rem 0;
@@ -91,12 +96,6 @@
   align-items: center;
   min-height: 44px;
   text-underline-offset: 0.2rem;
-}
-.finance-tool .plain {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 44px;
 }
 .finance-tool .btn {
   font-weight: 600;

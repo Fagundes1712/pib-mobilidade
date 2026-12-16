@@ -1,4 +1,6 @@
 /** EX-01. Valores em reais inteiros, com câmbio exclusivo deste caso fictício. */
+import { schedule, shipment } from './shipment.ts';
+
 export const scenarios = {
   base: 'Documentos originais',
   missing: 'Sem comprovante de devolução',
@@ -43,7 +45,7 @@ interface Charge {
   expected: number | null;
 }
 
-function charges(scenario: Scenario): Charge[] {
+function charges(scenario: Scenario, { atPort, outside }: ReturnType<typeof schedule>): Charge[] {
   const extra = scenario === 'extra';
   const missing = scenario === 'missing';
   return [
@@ -53,12 +55,13 @@ function charges(scenario: Scenario): Charge[] {
       label: 'Frete marítimo',
       clause: 'C1 §1 · US$ 2.400 por contêiner a R$ 5,00 por dólar.',
       invoice: 'US$ 2.520 × R$ 5,00 = R$ 12.600.',
-      proof: 'E1.a · Um contêiner na rota Xangai–Santos.',
+      proof:
+        'E1.a · O registro do terminal vincula CX-01 ao conhecimento de embarque BL-01, na rota Xangai–Santos.',
       formula: 'US$ 2.400 × R$ 5,00 = R$ 12.000',
       owner: 'Compras',
       next: 'Procure um aditivo válido para a data e a rota ou peça a justificativa da tarifa.',
-      billed: 2520 * 5,
-      expected: 2400 * 5,
+      billed: shipment.charge * shipment.exchange,
+      expected: shipment.quote * shipment.exchange,
     },
     {
       id: 'primeira',
@@ -66,12 +69,12 @@ function charges(scenario: Scenario): Charge[] {
       label: 'Movimentação portuária',
       clause: 'C1 §2 · R$ 920 por movimentação autorizada.',
       invoice: 'Uma movimentação de R$ 920.',
-      proof: 'E1.a · O terminal registrou o serviço em 01/04.',
+      proof: 'E1.a · O terminal registrou a movimentação M01 de CX-01 em 01/04 às 09h20.',
       formula: '1 × R$ 920 = R$ 920',
       owner: 'Logística',
       next: 'Vincule o registro ao contêiner e à primeira linha da fatura.',
-      billed: 920,
-      expected: 920,
+      billed: shipment.movement,
+      expected: shipment.movement,
     },
     {
       id: 'movimentacao',
@@ -80,15 +83,15 @@ function charges(scenario: Scenario): Charge[] {
       clause: 'C1 §2 · Cada novo serviço exige um registro próprio.',
       invoice: 'Mais R$ 920 para o mesmo contêiner e prestador.',
       proof: extra
-        ? 'E1.d · O terminal registrou outro serviço autorizado em 02/04.'
-        : 'E1.a · O único registro já foi usado em F1.2.',
+        ? 'E1.d · A ordem OS-02 autorizou a movimentação M02 de CX-01 em 02/04 às 14h10.'
+        : 'E1.a · A movimentação M01 já comprova F1.2. Não há outro registro para CX-01.',
       formula: extra ? '1 × R$ 920 = R$ 920' : '0 × R$ 920 = R$ 0',
       owner: 'Logística',
       next: extra
         ? 'Vincule E1.d à segunda cobrança. O serviço está documentado.'
         : 'Peça outro registro com data, hora e serviço. Valores iguais podem corresponder a serviços distintos.',
-      billed: 920,
-      expected: extra ? 920 : 0,
+      billed: shipment.movement,
+      expected: extra ? shipment.movement : 0,
     },
     {
       id: 'demurrage',
@@ -97,11 +100,19 @@ function charges(scenario: Scenario): Charge[] {
       clause: 'C1 §3 · Dois dias livres no terminal. Cada dia adicional custa R$ 350.',
       invoice: '2 diárias × R$ 350 = R$ 700.',
       proof: 'E1.b · De 01/04 a 04/04, o contêiner ficou três dias no terminal.',
-      formula: '(3 − 2) × R$ 350 = R$ 350',
+      formula:
+        '(' +
+        atPort.days +
+        ' − ' +
+        shipment.terminal.free +
+        ') × ' +
+        reais(shipment.terminal.rate) +
+        ' = ' +
+        reais(atPort.expected),
       owner: 'Importação',
       next: 'Confira os marcos do terminal, os dias livres e eventuais suspensões antes de contestar uma diária.',
-      billed: 2 * 350,
-      expected: (3 - 2) * 350,
+      billed: atPort.billed,
+      expected: atPort.expected,
     },
     {
       id: 'detention',
@@ -112,19 +123,29 @@ function charges(scenario: Scenario): Charge[] {
       proof: missing
         ? 'E1.c ausente · A saída em 04/04 está registrada, mas a devolução não tem comprovante.'
         : 'E1.c · Da retirada em 04/04 até a devolução em 08/04 passaram quatro dias.',
-      formula: missing ? 'Sem evidência para contar os dias' : '(4 − 3) × R$ 250 = R$ 250',
+      formula: missing
+        ? 'Sem evidência para contar os dias'
+        : '(' +
+          outside.days +
+          ' − ' +
+          shipment.outside.free +
+          ') × ' +
+          reais(shipment.outside.rate) +
+          ' = ' +
+          reais(outside.expected),
       owner: 'Operações',
       next: missing
         ? 'Obtenha o recibo de devolução. Os R$ 250 ficam fora da comparação até a confirmação da data.'
         : 'Vincule os recibos de retirada e devolução à diária cobrada.',
-      billed: 250,
-      expected: missing ? null : (4 - 3) * 250,
+      billed: outside.billed,
+      expected: outside.expected,
     },
   ];
 }
 
 export function audit(scenario: Scenario) {
-  const rows = charges(scenario).map((row) => {
+  const itinerary = schedule(scenario !== 'missing', scenario === 'extra');
+  const rows = charges(scenario, itinerary).map((row) => {
     const delta = row.expected === null ? null : row.billed - row.expected;
     return { ...row, delta };
   });
@@ -151,7 +172,19 @@ export function audit(scenario: Scenario) {
       below -= row.delta;
     }
   }
-  return { rows, billed, expected, pending, flagged, below, alerts, covered, confirmed };
+  return {
+    rows,
+    billed,
+    expected,
+    pending,
+    flagged,
+    below,
+    alerts,
+    covered,
+    confirmed,
+    invoiceTotal: billed + pending,
+    events: itinerary.events,
+  };
 }
 
 const format = new Intl.NumberFormat('pt-BR', {

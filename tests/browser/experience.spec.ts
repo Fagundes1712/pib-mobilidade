@@ -172,7 +172,15 @@ test('integridade de rotas, imagens e fragmentos', async ({ page, baseURL }) => 
       if (url.origin === baseURL) links.add((url.pathname.replace(/\/$/, '') || '/') + url.hash);
     }
   }
-  expect([...links].filter((h) => !targets.has(h) && !h.includes('#tema='))).toEqual([]);
+  await page.goto('/conteudos');
+  for (const select of ['#tema option', '#tipo input']) {
+    const field = select.split(' ')[0].slice(1);
+    const values = await page
+      .locator(select)
+      .evaluateAll((options) => options.map((el) => (el as HTMLInputElement).value).filter(Boolean));
+    for (const value of values) targets.add('/conteudos#' + field + '=' + value);
+  }
+  expect([...links].filter((h) => !targets.has(h))).toEqual([]);
 });
 
 test('estrutura acessível das duas páginas de referência', async ({ page, browserName }) => {
@@ -270,4 +278,112 @@ test('aviso substituído preserva o pedido e exige nova confirmação', async ({
   await submit.click();
   await expect(page.locator('h1 [data-verified]')).toBeVisible();
   expect(sends).toBe(2);
+});
+
+test('a biblioteca filtra por tipo, restaura o histórico e recupera a busca vazia', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('footer .subscribe a[href$="tipo=artigo"]').click();
+  const cards = page.locator('.cards .card:visible');
+  await expect(page.locator('#tipo input[value="artigo"]')).toBeChecked();
+  const count = await cards.count();
+  expect(count).toBeGreaterThan(0);
+  await expect(cards.locator('.label')).toHaveText(Array(count).fill('Artigo'));
+  await page.locator('#tipo label').filter({ hasText: 'Guias' }).click();
+  await expect(page).toHaveURL(/#tipo=guia$/);
+  const guides = await cards.count();
+  expect(guides).toBeGreaterThan(0);
+  await expect(cards.locator('.label')).toHaveText(Array(guides).fill('Guia'));
+  await page.goBack();
+  await expect(page.locator('#tipo input[value="artigo"]')).toBeChecked();
+  await page.fill('#consulta', 'zzzzsemresultado');
+  await expect(cards).toHaveCount(0);
+  await expect(page.locator('.empty')).toBeVisible();
+  await page.locator('#filtros [type=reset]').click();
+  await expect(cards).toHaveCount(count + guides);
+  await page.fill('#consulta', 'rateio');
+  await page.locator('.card[data-slug="rateio-de-frete-por-produto"]').click();
+  await expect(page.locator('main h1')).toContainText('Quanto do frete pertence a cada produto?');
+});
+
+test('ações do destaque mantêm nome e área de toque em todas as larguras', async ({ page }) => {
+  await page.goto('/');
+  for (const width of [320, 390, 480, 640, 768, 820, 992, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const actions = page.locator('.pitch .actions a');
+    await expect(actions.first()).toHaveAccessibleName('Diagnóstico');
+    await expect(actions.last()).toHaveAccessibleName(/exemplo/i);
+    for (const link of await actions.all()) {
+      const box = await link.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+    }
+  }
+});
+
+test('proposta em USD e conversão opcional preservam a unidade do custo', async ({ page }) => {
+  await page.goto('/contato');
+  await expect(page.locator('.quote')).toContainText('Preço sob consulta em US$');
+  await page.goto('/simulador');
+  await page.locator('#fx-panel summary').click();
+  await page.locator('#fx-convert').click();
+  await expect(page.locator('#fx-unit')).toBeFocused();
+  await page.selectOption('#fx-unit', 'shipment');
+  await page.fill('#fx-amount', '100,25');
+  await page.fill('#fx-date', '2026-02-10');
+  await page.fill('#fx-quote', '5,1200');
+  await page.locator('#fx-convert').click();
+  await expect(page.locator('#fx-summary')).toContainText('513,28 por embarque');
+  await expect(page.locator('#fx-apply')).toBeHidden();
+  await page.selectOption('#fx-unit', 'monthly');
+  await expect(page.locator('#fx-summary')).toBeEmpty();
+  await page.locator('#fx-convert').click();
+  await page.locator('#fx-apply').click();
+  await expect(page.locator('#fee')).toHaveValue('513,28');
+  await expect(page.locator('#fx-context')).toContainText('10/02/2026');
+  await page.fill('#fee', '85');
+  await expect(page.locator('#fx-context')).toBeEmpty();
+});
+
+test('rótulos ampliados, diagrama e controles do rodapé não se encobrem', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.locator('.pause-notice').click();
+  await expect(page.locator('.banner')).toHaveAttribute('data-paused', 'true');
+  await page.locator('header .burger').click();
+  await page.locator('#menu button.drawer-entry').first().click();
+  for (const item of ['#menu', '.drawer-body']) {
+    const overflow = await page.locator(item).evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow, item).toBeLessThanOrEqual(1);
+  }
+  await page.locator('#menu .drawer-head button').click();
+  for (const width of [320, 375, 390, 768, 1119, 1200, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const failures = await page.evaluate(() => {
+      const result: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>(
+        '.pitch .action, .guides, .subscribe .btn, .banner-item, .number',
+      )) {
+        const box = el.getBoundingClientRect();
+        if (box.left < -1 || box.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 2)
+          result.push(el.className);
+      }
+      const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      if (rect('.cap-tab').bottom > rect('.level').top + 1) result.push('diagrama');
+      const text = document.createRange();
+      text.selectNodeContents(document.querySelector('.guides')!.firstChild!);
+      const label = text.getBoundingClientRect();
+      const button = rect('.subscribe .btn');
+      if (button.top < label.bottom && button.left < label.right) result.push('biblioteca');
+      return result;
+    });
+    expect(failures, 'largura ' + width).toEqual([]);
+  }
+});
+test('a decisão sobre a devolução abre o cenário sem recibo', async ({ page }) => {
+  await page.goto('/exemplo#sem-recibo');
+  await expect(page.locator('[data-scenario=missing]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#audit-coverage')).toContainText('4 de 5');
+  await page.locator('[data-scenario=base]').click();
+  await expect(page.locator('#audit-coverage')).toContainText('5 de 5');
 });

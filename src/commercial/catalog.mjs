@@ -82,6 +82,9 @@ export const measuredPages = [
   '/conteudos/custos-de-importacao',
   '/conteudos/demurrage-e-detention',
   '/conteudos/automacao-documental',
+  '/conteudos/do-alerta-ao-credito',
+  '/conteudos/rateio-de-frete-por-produto',
+  '/conteudos/ia-na-auditoria-de-fretes',
   '/contato',
 ];
 export const positions = ['header', 'footer', 'hero', 'body', 'end', 'article'];

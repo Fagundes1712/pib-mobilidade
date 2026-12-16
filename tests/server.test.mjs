@@ -1,7 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  rmSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  linkSync,
+  symlinkSync,
+  statSync,
+  existsSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -73,6 +83,9 @@ async function site(t) {
   return {
     get,
     post,
+    root,
+    directory,
+    app,
     sql,
     count,
     advance: (s) => {
@@ -274,6 +287,7 @@ test('Escolha explícita, sessão, rejeição de eventos privados, revogação e
   const no = await post(prefs, { aviso: notice, medicao: false }, consent);
   assert.equal(no.status, 204);
   assert.equal(count('sessions'), 0);
+  assert.equal(count('events'), 0);
   assert.equal((await post(events, batch, consent)).status, 403);
   assert.equal((await post(events, batch, { Cookie: extract(no) })).status, 403);
   assert.equal((await post('/api/v1/privacidade', { tipo: 'acesso', email: valid.email })).status, 202);
@@ -364,6 +378,7 @@ test('Triagem exige revisão e evidências, agendamento só por convite', async 
   const { store, queue } = repository(t);
   store.submit('diagnosticos', { ...valid, marketing: true }, randomUUID(), '/contato/recebido');
   const id = queue.sql('SELECT id FROM requests').get().id;
+  assert.equal(queue.sql('SELECT score FROM requests WHERE id=?').get(id).score, null);
   const apply = (from, to, proof) =>
     transition(queue, { from, to, proof, operator: 'operador-sintetico', id });
   assert.throws(() => apply('review', 'won', {}), expectStatus(422));
@@ -483,4 +498,154 @@ test('Versões antigas oferecem leitura do aviso e recarga sem gravar ou tentar 
   assert.equal(count('requests'), 0);
   assert.equal(count('subscribers'), 0);
   assert.equal(count('preferences'), 0);
+});
+
+test('O servidor publica apenas artefatos reconhecidos do site, inclusive nas páginas de retorno', async (t) => {
+  const { get, root, directory } = await site(t);
+  const sample = join(directory, 'exemplo.svg');
+  mkdirSync(join(root, 'images'));
+  writeFileSync(join(root, 'images', 'logo.svg'), '<svg/>');
+  writeFileSync(join(root, 'config.json'), 'interno');
+  writeFileSync(sample, 'interno');
+  symlinkSync(sample, join(root, 'images', 'indireto.svg'));
+  linkSync(sample, join(root, 'images', 'duplicado.svg'));
+  symlinkSync(directory, join(root, 'images', 'atalho'));
+  assert.equal(await (await get('/images/logo.svg')).text(), '<svg/>');
+  for (const path of [
+    '/config.json',
+    '/images/indireto.svg',
+    '/images/duplicado.svg',
+    '/images/atalho/exemplo.svg',
+  ]) {
+    const response = await get(path);
+    assert.equal(response.status, 404);
+    assert.doesNotMatch(await response.text(), /interno/);
+  }
+  rmSync(join(root, '404.html'));
+  symlinkSync(sample, join(root, '404.html'));
+  assert.equal(await (await get('/inexistente')).text(), 'Página não encontrada.');
+});
+
+test('Raízes físicas sobrepostas são recusadas antes de criar arquivos privados', (t) => {
+  const { root, directory } = paths(t);
+  mkdirSync(root);
+  symlinkSync(root, directory);
+  assert.throws(() => createSite({ root, directory: join(directory, 'dados') }), /diretórios separados/);
+  assert.equal(existsSync(join(root, 'dados')), false);
+});
+
+test('A preferência exige origem coerente e um único cookie válido', async (t) => {
+  const { get, post, app } = await site(t);
+  const yes = await post(prefs, { aviso: notice, medicao: true });
+  const cookie = extract(yes);
+  for (const Cookie of [cookie + '; ' + cookie, 'bd_pref=; ' + cookie]) {
+    assert.equal((await (await get(prefs, { Cookie })).json()).medicao, null);
+  }
+  for (const headers of [{ Origin: 'https://example.org' }, { 'Sec-Fetch-Site': 'same-site' }]) {
+    assert.equal((await get(prefs, { ...headers, Cookie: cookie })).status, 403);
+  }
+  assert.equal((await get(prefs + '?campo=1')).status, 400);
+  assert.equal(
+    (await post(diagnostic, valid, { 'Content-Type': 'application/json;charset=latin1' })).status,
+    415,
+  );
+  const { headers } = await get('/contato');
+  assert.match(headers.get('Content-Security-Policy'), /worker-src 'none'/);
+  assert.match(headers.get('Content-Security-Policy'), /frame-src 'none'/);
+  assert.equal(headers.get('X-DNS-Prefetch-Control'), 'off');
+  assert.ok(
+    app.headersTimeout > 0 && app.headersTimeout < app.requestTimeout && app.requestTimeout <= app.timeout,
+  );
+  assert.ok(app.maxConnections > 0 && app.maxRequestsPerSocket > 0);
+});
+
+test('Uma base antiga com registros é preservada, vinculada à chave e protegida contra perda ou troca da chave', (t) => {
+  const { directory } = paths(t);
+  const path = join(directory, 'site.key');
+  const initial = openStore(directory);
+  initial.submit('diagnosticos', { ...valid, marketing: true }, randomUUID(), '/contato/recebido');
+  // Reproduce the old schema using only this test's isolated database.
+  initial.queue.sql('DROP TABLE local_identity').run();
+  initial.close();
+  const key = readFileSync(path);
+  const other = Buffer.from(key);
+  other[48] ^= 1;
+  writeFileSync(path, other);
+  assert.throws(() => openStore(directory), /não corresponde/);
+  writeFileSync(path, key);
+  const restored = openStore(directory);
+  assert.ok(restored.ready());
+  assert.equal(restored.queue.sql('SELECT COUNT(*) n FROM requests').get().n, 1);
+  assert.equal(restored.queue.sql('SELECT COUNT(*) n FROM subscribers').get().n, 1);
+  restored.close();
+  assert.equal(statSync(directory).mode & 0o777, 0o700);
+  for (const file of [path, join(directory, 'site.sqlite')]) assert.equal(statSync(file).mode & 0o777, 0o600);
+  writeFileSync(path, other);
+  assert.throws(() => openStore(directory), /não corresponde/);
+  writeFileSync(path, key);
+  linkSync(path, join(directory, 'segunda-via'));
+  assert.throws(() => openStore(directory), /inválido/);
+  rmSync(path);
+  assert.throws(() => openStore(directory), /ausente/);
+  assert.equal(existsSync(path), false);
+});
+
+test('Recuperação interrompida não cria base vazia sobre arquivos pendentes', (t) => {
+  const { directory } = paths(t);
+  mkdirSync(directory);
+  writeFileSync(join(directory, 'site.sqlite-wal'), '');
+  assert.throws(() => openStore(directory), /incompleto/);
+  assert.equal(existsSync(join(directory, 'site.sqlite')), false);
+});
+
+test('Solicitação vencida não sai pela integração no intervalo antes da limpeza', async (t) => {
+  const { store, queue, advance } = repository(t);
+  store.submit('diagnosticos', valid, randomUUID(), '/contato/recebido');
+  advance(90 * 86400);
+  let deliveries = 0;
+  const state = await deliverNext(queue, {
+    crm: {
+      deliver: () => {
+        deliveries++;
+        return { state: 'confirmed' };
+      },
+    },
+  });
+  assert.equal(state, 'cancelled');
+  assert.equal(deliveries, 0);
+  store.sweep();
+  for (const table of ['requests', 'outbox'])
+    assert.equal(queue.sql('SELECT COUNT(*) n FROM ' + table).get().n, 0);
+});
+
+test('Perda da chave em operação suspende novos registros e mantém a resposta de vitalidade', async (t) => {
+  const { directory, get, post, count } = await site(t);
+  assert.equal((await get('/health/ready')).status, 200);
+  rmSync(join(directory, 'site.key'));
+  assert.equal((await get('/health/ready')).status, 503);
+  assert.equal((await get('/health/live')).status, 200);
+  assert.equal((await post(diagnostic, valid)).status, 503);
+  assert.equal(count('requests'), 0);
+  assert.equal(count('quotas'), 0);
+});
+
+test('Uma chave sem a base correspondente não inicia um novo banco silenciosamente', (t) => {
+  const { directory } = paths(t);
+  const initial = openStore(directory);
+  initial.close();
+  const file = join(directory, 'site.sqlite');
+  rmSync(file);
+  assert.throws(() => openStore(directory), /ausente/);
+  assert.equal(existsSync(file), false);
+});
+
+test('Esquemas incompatíveis são recusados sem reconstruir as tabelas ausentes', (t) => {
+  const { directory } = paths(t);
+  const initial = openStore(directory);
+  initial.queue.sql('DROP TABLE quotas').run();
+  initial.close();
+  assert.throws(() => openStore(directory), /incompatível/);
+  const db = new DatabaseSync(join(directory, 'site.sqlite'), { readOnly: true });
+  t.after(() => db.close());
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM sqlite_schema WHERE name='quotas'").get().n, 0);
 });

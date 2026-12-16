@@ -7,6 +7,7 @@ const out = '.lighthouseci/metrics.jsonl';
 fs.writeFileSync(out, '');
 const urls = ['/', '/conteudos/custos-de-importacao'];
 const iters = Number(process.argv[2] || 5);
+if (!Number.isSafeInteger(iters) || iters < 1) throw Error('Indique o número de medições.');
 const port = process.env.PORT || 4321;
 const chrome = await launch({
   chromePath: chromium.executablePath(),
@@ -51,6 +52,7 @@ try {
             disableStorageReset: false,
           });
           const { audits, categories, runtimeError, lighthouseVersion } = res.lhr;
+          if (runtimeError) throw Error(runtimeError.message);
           const row = {
             path,
             j,

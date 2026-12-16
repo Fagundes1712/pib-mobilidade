@@ -358,9 +358,14 @@
     border: 0;
     overscroll-behavior: contain;
   }
+  .drawer > * {
+    min-inline-size: 0;
+  }
   .drawer[open] {
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(min(17rem, 55dvh), 1fr) auto;
+    overflow-y: auto;
   }
   .drawer-body {
     overflow-y: auto;
@@ -1920,7 +1925,7 @@
       grid-template-columns: 1fr;
     }
   }
-  @media (height < 500px) {
+  @media (height < 41rem) {
     .drawer[open] {
       grid-template-rows: auto auto auto;
       overflow-y: auto;

@@ -1,9 +1,7 @@
 import { createServer } from 'node:http';
-import { realpathSync } from 'node:fs';
-import { readFile, stat, realpath } from 'node:fs/promises';
+import { publicFile, publicForm, validateRoots } from './files.mjs';
 import { createHash } from 'node:crypto';
-import { resolve, sep, extname } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { resolve, extname } from 'node:path';
 import { gzip, brotliCompress, constants } from 'node:zlib';
 import { promisify } from 'node:util';
 import { receiveHook } from './integrations.mjs';
@@ -13,6 +11,15 @@ import { notice, feedback, failures, versionIssue } from '../src/commercial/cata
 
 const brotli = promisify(brotliCompress);
 const compress = promisify(gzip);
+const singleHeaders = [
+  'host',
+  'origin',
+  'referer',
+  'sec-fetch-site',
+  'content-type',
+  'content-encoding',
+  'idempotency-key',
+];
 const noStore = 'private, no-store';
 const mime = {
   '.html': 'text/html; charset=utf-8',
@@ -36,8 +43,10 @@ const mime = {
 };
 const security = {
   'Content-Security-Policy':
-    "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'",
-  'Referrer-Policy': 'strict-origin',
+    "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; worker-src 'none'; frame-src 'none'; script-src-attr 'none'; manifest-src 'self'",
+  'Referrer-Policy': 'same-origin',
+  'X-Permitted-Cross-Domain-Policies': 'none',
+  'X-DNS-Prefetch-Control': 'off',
   'X-Content-Type-Options': 'nosniff',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   'X-Frame-Options': 'DENY',
@@ -50,8 +59,10 @@ const cookie = (key, value, seconds) =>
 function cookies(req) {
   const out = Object.create(null);
   for (const part of (req.headers.cookie ?? '').split(';')) {
-    const [k, v] = part.trim().split('=');
-    if (/^[A-Za-z0-9_-]{32}$/.test(v ?? '')) out[k] = v;
+    const match = /^(bd_pref|bd_session|bd_receipt)=(.*)$/.exec(part.trim());
+    if (match)
+      out[match[1]] =
+        Object.hasOwn(out, match[1]) || !/^[A-Za-z0-9_-]{32}$/.test(match[2]) ? undefined : match[2];
   }
   return out;
 }
@@ -97,7 +108,7 @@ async function htmlFailure(res, root, route, error, payload) {
       back +
       '">Recarregar formulário</a></li></ul>'
     : '';
-  const page = await readFile(root + back + '/index.html', 'utf8').catch(() => null);
+  const page = await publicForm(root, back);
   const formId = 'id="form-' + route.split('/').at(-1) + '"';
   if (!page || !page.includes(formId)) {
     return send(
@@ -211,6 +222,8 @@ async function handleApi(req, res, path, store, root, hooks) {
     if (req.method !== 'POST') return send(res, 405);
     try {
       if (req.headers['content-encoding']) throw new Rejection(415);
+      if (Number(req.headers['content-length']) > 131072) throw new Rejection(413);
+      if (!hooks[provider]) throw new Rejection(503);
       store.cap(['hook', provider, req.socket.remoteAddress]);
       await receiveHook(store.queue, hooks[provider], provider, await readBody(req, 131072), req.headers);
       return send(res, 200);
@@ -222,17 +235,25 @@ async function handleApi(req, res, path, store, root, hooks) {
   if (!path.startsWith('/api/v1/') || !Object.hasOwn(endpoints, route)) return send(res, 404);
   const cookieJar = cookies(req);
   if (req.method === 'GET' && route === 'preferencias') {
+    if (
+      (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) ||
+      (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')
+    ) {
+      return json(res, 403, { erros: [] });
+    }
     return json(res, 200, { aviso: notice, medicao: store.getPreference(cookieJar.bd_pref) });
   }
   if (req.method !== 'POST') return send(res, 405);
-  const type = (req.headers['content-type'] ?? '').toLowerCase().replace(/\s/g, '');
+  const type = (req.headers['content-type'] ?? '').trim().toLowerCase();
   const native = type.startsWith('application/x-www-form-urlencoded');
   let body;
   try {
     originCheck(req);
     if (
       req.headers['content-encoding'] ||
-      !/^(?:application\/json|application\/x-www-form-urlencoded)(?:;charset=utf-8)?$/.test(type)
+      !/^(?:application\/json|application\/x-www-form-urlencoded)(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/.test(
+        type,
+      )
     )
       throw new Rejection(415);
     const family =
@@ -291,80 +312,82 @@ function staticFiles(root, store) {
   const cache = new Map();
   return async function serveFile(req, res, path) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405);
-    const original = path;
     if (path.endsWith('.html') && path !== '/404.html') {
       const target = path.replace(/\/index\.html$|\.html$/, '') || '/';
-      const resolved = await realpath(resolve(root, '.' + target + '/index.html')).catch(() => null);
-      if (resolved?.startsWith(root + sep) && /^\/[A-Za-z0-9_/-]*$/.test(target)) {
+      const alias = await publicFile(root, target === '/' ? '/index.html' : target + '/index.html');
+      if (alias) {
+        await alias.close();
         res.setHeader('Location', target);
         return send(res, 308);
       }
     }
-    let file = resolve(root, '.' + path + (extname(path) ? '' : '/index.html'));
-    let info;
-    if (file.startsWith(root + sep) && Object.hasOwn(mime, extname(file))) {
-      const location = await realpath(file).catch(() => null);
-      if (location?.startsWith(root + sep)) info = await stat(location);
-    }
-    let status = 200;
-    if (!info?.isFile() || original === '/404.html') {
-      file = resolve(root, '404.html');
-      info = await stat(file).catch(() => null);
+    let file = path === '/' ? '/index.html' : path + (extname(path) ? '' : '/index.html');
+    let handle = await publicFile(root, file);
+    let status = path === '/404.html' ? 404 : 200;
+    if (!handle) {
+      file = '/404.html';
+      handle = await publicFile(root, file);
       status = 404;
-      if (!info) return send(res, 404, 'Página não encontrada.');
+      if (!handle) return send(res, 404, 'Página não encontrada.');
     }
-    const type = mime[extname(file)];
-    const html = type === mime['.html'];
-    const sensitive =
-      status !== 200 || receiptPages.includes(path) || path.startsWith('/newsletter/') || path === '/busca';
-    if (!sensitive)
-      res.setHeader(
-        'Cache-Control',
-        path.startsWith('/_astro/')
-          ? 'public, max-age=31536000, immutable'
-          : html
-            ? 'public, max-age=0, must-revalidate'
-            : 'public, max-age=3600',
-      );
-    else res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    const compressible = /^(text\/|application\/|image\/svg)/.test(type);
-    const encoding = compressible ? accept(req.headers['accept-encoding']) : 'identity';
-    if (compressible) res.setHeader('Vary', 'Accept-Encoding');
-    const key = file + '|' + encoding;
-    const entry = cache.get(key);
-    let data, etag;
-    if (!sensitive && entry && entry.timestamp === info.mtimeMs) {
-      ({ data, etag } = entry);
-    } else {
-      data = await readFile(file);
-      if (status === 200 && receiptPages.includes(path) && req.method === 'GET') {
-        const { bd_receipt } = cookies(req);
-        if (bd_receipt && store.consumeReceipt(bd_receipt, path)) {
-          const markup = data
-            .toString('utf8')
-            .replace(/<[^>]+\bdata-(?:verified|direct)(?:=[^ >]*)?[^>]*>/g, (tag) =>
-              tag.includes('data-verified')
-                ? tag.replace(/\s+hidden(?:="[^"]*")?/, '')
-                : tag.replace(/>$/, ' hidden>'),
-            );
-          data = Buffer.from(markup);
-          res.setHeader('Set-Cookie', cookie('bd_receipt', '', 0));
+    try {
+      const info = await handle.stat();
+      const stamp = [info.dev, info.ino, info.size, info.mtimeMs, info.ctimeMs].join('-');
+      const type = mime[extname(file)];
+      const html = type === mime['.html'];
+      const sensitive =
+        status !== 200 || receiptPages.includes(path) || path.startsWith('/newsletter/') || path === '/busca';
+      if (!sensitive)
+        res.setHeader(
+          'Cache-Control',
+          path.startsWith('/_astro/')
+            ? 'public, max-age=31536000, immutable'
+            : html
+              ? 'public, max-age=0, must-revalidate'
+              : 'public, max-age=3600',
+        );
+      else res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      const compressible = /^(text\/|application\/|image\/svg)/.test(type);
+      const encoding = compressible ? accept(req.headers['accept-encoding']) : 'identity';
+      if (compressible) res.setHeader('Vary', 'Accept-Encoding');
+      const key = file + '|' + encoding;
+      const entry = cache.get(key);
+      let data, etag;
+      if (!sensitive && entry && entry.stamp === stamp) {
+        ({ data, etag } = entry);
+      } else {
+        data = await handle.readFile();
+        if (status === 200 && receiptPages.includes(path) && req.method === 'GET') {
+          const { bd_receipt } = cookies(req);
+          if (bd_receipt && store.consumeReceipt(bd_receipt, path)) {
+            const markup = data
+              .toString('utf8')
+              .replace(/<[^>]+\bdata-(?:verified|direct)(?:=[^ >]*)?[^>]*>/g, (tag) =>
+                tag.includes('data-verified')
+                  ? tag.replace(/\s+hidden(?:="[^"]*")?/, '')
+                  : tag.replace(/>$/, ' hidden>'),
+              );
+            data = Buffer.from(markup);
+            res.setHeader('Set-Cookie', cookie('bd_receipt', '', 0));
+          }
+        }
+        if (encoding === 'br') data = await brotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } });
+        if (encoding === 'gzip') data = await compress(data, { level: 8 });
+        if (!sensitive) {
+          etag = '"' + createHash('sha256').update(data).digest('base64url') + '"';
+          if (cache.size >= 128) cache.delete(cache.keys().next().value);
+          if (data.length < 2_000_000) cache.set(key, { stamp, data, etag });
         }
       }
-      if (encoding === 'br') data = await brotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } });
-      if (encoding === 'gzip') data = await compress(data, { level: 8 });
-      if (!sensitive) {
-        etag = '"' + createHash('sha256').update(data).digest('base64url') + '"';
-        if (cache.size >= 128) cache.delete(cache.keys().next().value);
-        if (data.length < 2_000_000) cache.set(key, { timestamp: info.mtimeMs, data, etag });
+      if (etag) {
+        res.setHeader('ETag', etag);
+        if (req.headers['if-none-match'] === etag) return send(res, 304);
       }
+      if (encoding !== 'identity') res.setHeader('Content-Encoding', encoding);
+      send(res, status, data, type);
+    } finally {
+      await handle.close();
     }
-    if (etag) {
-      res.setHeader('ETag', etag);
-      if (req.headers['if-none-match'] === etag) return send(res, 304);
-    }
-    if (encoding !== 'identity') res.setHeader('Content-Encoding', encoding);
-    send(res, status, data, type);
   };
 }
 
@@ -374,27 +397,40 @@ export function createSite({
   clock,
   hooks = {},
 } = {}) {
-  root = realpathSync(root);
-  if (resolve(directory) === root || resolve(directory).startsWith(root + sep))
-    throw new Error('Dados fora da raiz pública são obrigatórios.');
+  root = validateRoots(root, directory);
   const store = openStore(directory, clock);
   const serve = staticFiles(root, store);
   const server = createServer(
-    { requestTimeout: 15000, headersTimeout: 10000, maxHeaderSize: 16384 },
+    {
+      requestTimeout: 15000,
+      headersTimeout: 10000,
+      connectionsCheckingInterval: 1000,
+      maxHeaderSize: 16384,
+      keepAliveTimeout: 5000,
+    },
     async (req, res) => {
       for (const [key, value] of Object.entries(security)) res.setHeader(key, value);
       try {
         const port = req.socket.localPort;
+        // Never let the parser's preference for one copy determine a security decision.
+        if (singleHeaders.some((name) => req.headersDistinct[name]?.length > 1)) return send(res, 400);
+        if (
+          req.method !== 'POST' &&
+          (req.headers['transfer-encoding'] || Number(req.headers['content-length']) > 0)
+        )
+          return send(res, 400);
         if (!['127.0.0.1:' + port, 'localhost:' + port].includes(req.headers.host)) return send(res, 403);
         const raw = req.url.split('?')[0];
         if (!/^\/(?!\/)/.test(raw) || /[\\#\x00-\x20]|%2f|%5c/i.test(raw)) return send(res, 400);
         let path;
         try {
-          path = decodeURIComponent(raw).replace(/\/$/, '') || '/';
+          path = decodeURIComponent(raw);
         } catch {
           return send(res, 400);
         }
         if (/\/\.|\/\/|[\\\x00-\x1f\x7f]/.test(path)) return send(res, 400);
+        path = path.replace(/\/$/, '') || '/';
+        if (path.startsWith('/api/') && req.url.includes('?')) return send(res, 400);
         if (path.startsWith('/api/')) return await handleApi(req, res, path, store, root, hooks);
         if (path === '/health/live' || path === '/health/ready') {
           if (req.method !== 'GET') return send(res, 405);
@@ -409,6 +445,11 @@ export function createSite({
       }
     },
   );
+  // Cap sockets and lifetime. The byte limit on headers applies before parsing.
+  server.maxConnections = 256;
+  server.maxRequestsPerSocket = 500;
+  server.maxHeadersCount = 0;
+  server.setTimeout(20000);
   const cleanup = setInterval(() => {
     try {
       store.sweep();
@@ -424,10 +465,11 @@ export function createSite({
   return server;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const port = Number(process.env.PORT || 4321);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Porta inválida.');
-  const server = createSite();
+  // An installed snapshot reads its own assets and keeps the private store in the working directory.
+  const server = createSite({ root: resolve(import.meta.dirname, '../dist') });
   server.listen(port, '127.0.0.1', () => console.log('Bordak local · http://127.0.0.1:' + port));
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => server.close());
 }

@@ -20,18 +20,18 @@ const fields:(keyof typeof labels)[]=diagnostic ? ['funcao','embarques_mes','pri
 <form class="request" id={'form-'+kind} action={'/api/v1/'+(diagnostic||privacy?'':'newsletter/')+kind} data-destination={content[1]} method="post">
   <div class="form-errors" tabindex="-1" hidden></div>
   {diagnostic && <input type="hidden" name="aviso" value={notice}/>}
-  {diagnostic && <label for="campo-nome">Nome
+  {diagnostic && <label>Nome
     <input id="campo-nome" required name="nome" type="text" maxlength="120" autocomplete="name" />
   </label>}
-  {(diagnostic||privacy) && <label for="campo-email">{privacy?'E-mail':'E-mail corporativo'}
-    <input id="campo-email" required name="email" type="email" maxlength="254" autocomplete="email" spellcheck="false" autocapitalize="off" placeholder="nome@example.com"/>
+  {(diagnostic||privacy) && <label>{privacy?'E-mail':'E-mail corporativo'}
+    <input id="campo-email" required name="email" type="email" maxlength="254" autocomplete="email" spellcheck="false" placeholder="nome@example.com"/>
   </label>}
-  {diagnostic && <label for="campo-empresa">Empresa
+  {diagnostic && <label>Empresa
     <input id="campo-empresa" required name="empresa" type="text" maxlength="160" autocomplete="organization"/>
   </label>}
   {fields.map(field=>{
     const required=['funcao','tipo'].includes(field)
-    return <label for={'campo-'+field} class:list={{'wide':!required}}>
+    return <label class:list={{'wide':!required}}>
       {labels[field]}{!required && <span> (opcional)</span>}
       <select id={'campo-'+field} name={field} required={required}>
         <option value="">Selecione</option>
@@ -39,7 +39,7 @@ const fields:(keyof typeof labels)[]=diagnostic ? ['funcao','embarques_mes','pri
       </select>
     </label>
   })}
-  {!diagnostic && !privacy && <label for="campo-codigo" class="wide">Código de {kind==='confirmacoes'?'confirmação':'cancelamento'}
+  {!diagnostic && !privacy && <label class="wide">Código de {kind==='confirmacoes'?'confirmação':'cancelamento'}
     <input id="campo-codigo" name="codigo" type="text" required maxlength="32" pattern="[A-Za-z0-9_\-]{32}" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" />
   </label>}
   {diagnostic && <p class="wide form-policy">Os dados ficam no servidor local. Não inclua informações confidenciais. Consulte o <a href="/privacidade">aviso de privacidade</a>.</p>}

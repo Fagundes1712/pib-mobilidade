@@ -17,6 +17,17 @@ function words(text: string): string[] {
   );
 }
 
+export function filterReadings(query: string) {
+  if (!query.trim()) return [...guides];
+  const tokens = words(query.slice(0, 100));
+  const terms = [...new Set(tokens)].slice(0, 8);
+  if (!terms.length) return [];
+  return guides.filter(guide => {
+    const termsInGuide = words([guide.title, guide.description, guide.keywords, themes[guide.theme], guide.format].join(' '));
+    return terms.every(prefix => termsInGuide.some(word => word.startsWith(prefix)));
+  });
+}
+
 type Entry = Topic & { keywords: string };
 
 function isEntry(value: unknown): value is Entry {

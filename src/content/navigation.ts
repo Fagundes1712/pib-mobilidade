@@ -14,6 +14,7 @@ import {
   Truck,
   ShoppingBag,
   Route,
+  Newspaper,
   BookOpen,
   FileSearch,
   CircleQuestionMark,
@@ -39,6 +40,7 @@ const icons = [
   Truck,
   ShoppingBag,
   Route,
+  Newspaper,
   BookOpen,
   FileSearch,
   CircleQuestionMark,
@@ -71,7 +73,7 @@ export const families = [
   {
     name: 'Serviços',
     items: [
-      ['Diagnóstico', 'Apresente a operação à equipe.', '/contato'],
+      ['Diagnóstico', 'Veja como descrever a operação.', '/contato'],
       ['Piloto', 'Veja escopo e critérios de avaliação.', '/metodo#piloto'],
       ['Integrações', 'Entenda as condições de acesso.', '/metodo#integracoes'],
     ].map(([title, description, href]) => ({ title, description, href, icon: icons[iconIndex++] })),
@@ -88,7 +90,8 @@ export const families = [
   {
     name: 'Recursos',
     items: [
-      ['Guias', 'Leia análises com contas abertas.', '/conteudos'],
+      ['Artigos', 'Leia análises sobre frete e tecnologia.', '/conteudos#tipo=artigo'],
+      ['Guias', 'Confira cálculos passo a passo.', '/conteudos#tipo=guia'],
       ['Exemplo de auditoria', 'Explore cinco linhas de uma fatura.', '/exemplo'],
       ['Dúvidas frequentes', 'Prepare a primeira conversa.', '/metodo#duvidas'],
     ].map(([title, description, href]) => ({ title, description, href, icon: icons[iconIndex++] })),
@@ -99,7 +102,7 @@ export const families = [
       ['Sobre a empresa', 'Conheça o escopo do trabalho.', '/empresa'],
       ['Segurança e dados', 'Entenda o acesso a documentos.', '/seguranca'],
       ['Acessibilidade', 'Saiba como comunicar uma barreira.', '/acessibilidade'],
-      ['Contato', 'Fale sobre uma rota de importação.', '/contato'],
+      ['Contato', 'Prepare um pedido de diagnóstico.', '/contato'],
     ].map(([title, description, href]) => ({ title, description, href, icon: icons[iconIndex++] })),
   },
 ];

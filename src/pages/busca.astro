@@ -16,7 +16,7 @@ const groups = [...new Set(topics.map(topic => topic.group))];
       {groups.map(group => (
         <section>
           <h2>{group}</h2>
-          <ul role="list">
+          <ul>
             {topics.filter(topic => topic.group === group).map(topic => (
               <li>
                 <a href={topic.href}>

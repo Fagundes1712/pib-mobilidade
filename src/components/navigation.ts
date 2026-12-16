@@ -125,10 +125,14 @@ menu.addEventListener('cancel', (e) => {
   }
 });
 menu.addEventListener('close', () => {
+  // The browser may already have restored focus before this queued event fires.
+  if (menu.open) return;
   back(false);
   menu.querySelector('form')?.reset();
   burger.setAttribute('aria-expanded', 'false');
-  if (narrow()) burger.focus();
+  const focused = document.activeElement;
+  if (focused && focused !== document.body && focused !== burger && !menu.contains(focused)) return;
+  if (narrow()) burger.focus({ preventScroll: true });
   else mast.querySelector<HTMLElement>('.wide-menu a')?.focus({ preventScroll: true });
 });
 function resizeNav() {

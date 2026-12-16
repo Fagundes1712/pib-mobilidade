@@ -1,44 +1,77 @@
 ---
+import { ArrowRight, Search } from '@lucide/astro';
 import Layout from '../../layouts/Layout.astro';
 import Card from '../../editorial/Card.astro';
 import { formats, guides, themes } from '../../editorial/catalog';
+import { articles, readingTime } from '../../editorial/articles';
+const featured = guides[0];
 ---
-<Layout title="Guias de auditoria logística" description="Explore contas de importação, diárias e movimentações portuárias com exemplos de faturas e documentos fictícios.">
-  <div class="wrap inner">
-    <h1>Guias de auditoria logística</h1>
-    <p class="lead">Acompanhe um embarque de Xangai a Santos. Confira como uma cláusula, um prazo ou um comprovante alteram o custo previsto para a mesma fatura.</p>
-    <form id="filtros" aria-label="Filtrar leituras" hidden>
-      <label>Tema
-        <select id="tema">
-          <option value="">Todos os temas</option>
-          {Object.entries(themes).map(([key, text]) => <option value={key}>{text}</option>)}
-        </select>
-      </label>
-      <label>Tipo
-        <select id="tipo">
-          <option value="">Todos os tipos</option>
-          {Object.entries(formats).map(([key, text]) => <option value={key}>{text}</option>)}
-        </select>
-      </label>
-      <button type="reset" class="btn outline">Limpar filtros</button>
+<Layout title="Artigos e guias de auditoria logística" description="Explore os custos de um embarque, entenda a cobrança de diárias e veja como acompanhar uma divergência até a conciliação.">
+  <section class="shell spotlight" aria-labelledby="biblioteca">
+    <div class="gutter">
+      <div class="bound feature">
+        <div>
+          <h1 id="biblioteca">Artigos e guias</h1>
+          <p class="intro">Auditoria de fretes, da primeira conferência ao fechamento financeiro.</p>
+          <p class="highlight">Em destaque · {readingTime(articles[featured.slug])} min de leitura</p>
+          <h2><a href={'/conteudos/' + featured.slug}>{featured.title}<ArrowRight size={28} aria-hidden="true"/></a></h2>
+        </div>
+        <div class="cover-image" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="/images/navio.avif" />
+            <img src="/images/navio.webp" width="620" height="620" fetchpriority="high" alt="" />
+          </picture>
+          <svg viewBox="0 0 600 500" fill="none" preserveAspectRatio="xMidYMid slice">
+            <g stroke="currentColor" stroke-width="6">
+              {[0,1,2,3,4].map(i =>
+                <path transform={'translate(' + (i * 16) + ' ' + (i * 24) + ')'} d="M-130 358Q36 3 313 162T653 -30" />)}
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="gutter">
+    <form class="bound" id="filtros" aria-label="Filtrar leituras" autocomplete="off" hidden>
+      <fieldset id="tipo">
+        <legend class="sr-only">Tipo de leitura</legend>
+        <label><input type="radio" name="tipo" checked value="" /><span>Todos</span></label>
+        {Object.entries(formats).map(([key, text]) =>
+          <label><input type="radio" name="tipo" value={key} /><span>{text}s</span></label>)}
+      </fieldset>
+      <div class="controls">
+        <label class="query">Buscar nas leituras
+          <input id="consulta" type="search" maxlength="100" placeholder="Por exemplo, rateio ou contrato" autocomplete="off" />
+        </label>
+        <label>Tema
+          <select id="tema">
+            <option value="">Todos os temas</option>
+            {Object.entries(themes).map(([key, text]) => <option value={key}>{text}</option>)}
+          </select>
+        </label>
+        <button type="submit" class="btn"><Search size={18} aria-hidden="true" /> Ver resultados</button>
+        <button type="reset" class="btn outline">Limpar filtros</button>
+      </div>
     </form>
   </div>
   <section class="shell related" aria-labelledby="leituras">
     <div class="gutter">
       <div class="bound">
-        <h2 id="leituras" aria-live="polite">{guides.length} leituras disponíveis</h2>
-        <p class="empty" hidden>Escolha outro tema ou tipo de conteúdo. Também é possível limpar os filtros para ver todas as leituras.</p>
+        <h2 id="leituras" tabindex="-1" aria-live="polite" aria-atomic="true">{guides.length} leituras disponíveis</h2>
+        <p class="empty" hidden>Experimente outro termo ou tema. Para voltar ao catálogo completo, use “Limpar filtros”.</p>
         <div class="cards">{guides.map(guide => <Card guide={guide} summary />)}</div>
       </div>
     </div>
   </section>
 </Layout>
 <script>
-  import { guides, filtersFromHash, hashFromFilters, matches, type Selection } from '../../editorial/catalog';
+  import { guides, filtersFromHash, hashFromFilters, matches } from '../../editorial/catalog';
+  import { filterReadings } from '../../editorial/matcher';
 
   const form = document.querySelector<HTMLFormElement>('#filtros')!;
   const theme = form.querySelector<HTMLSelectElement>('#tema')!;
-  const format = form.querySelector<HTMLSelectElement>('#tipo')!;
+  const format = form.elements.namedItem('tipo') as RadioNodeList;
+  const query = form.querySelector<HTMLInputElement>('#consulta')!;
   const message = document.getElementById('leituras')!;
   const none = document.querySelector<HTMLElement>('.related .empty')!;
   const cards = document.querySelector<HTMLElement>('.related .cards')!;
@@ -47,23 +80,21 @@ import { formats, guides, themes } from '../../editorial/catalog';
     link: cards.querySelector<HTMLElement>('[data-slug="' + guide.slug + '"]')!,
   }));
 
-  function updateCounts(select: HTMLSelectElement, facet: keyof Selection, filters: Selection) {
-    for (const option of select.options) {
-      const label = option.dataset.label ??= option.text;
-      const count = guides.filter(guide => matches(guide, { ...filters, [facet]: option.value })).length;
-      option.text = label + ' (' + count + ')';
-    }
-  }
-
   function restore() {
     const selected = filtersFromHash(location.hash);
     theme.value = selected.tema;
     format.value = selected.tipo;
-    updateCounts(theme, 'tema', selected);
-    updateCounts(format, 'tipo', selected);
+    const results = filterReadings(query.value);
+    for (const option of theme.options) {
+      const label = option.dataset.label ??= option.text;
+      const count = results.filter(guide =>
+        (!option.value || option.value === guide.theme) && (!selected.tipo || selected.tipo === guide.format)
+      ).length;
+      option.text = label + ' (' + count + ')';
+    }
     let count = 0;
     for (const { guide, link } of readings) {
-      link.hidden = !matches(guide, selected);
+      link.hidden = !results.includes(guide) || !matches(guide, selected);
       if (!link.hidden) count++;
     }
     message.textContent = !count ? 'Nenhuma leitura encontrada' :
@@ -77,13 +108,22 @@ import { formats, guides, themes } from '../../editorial/catalog';
     restore();
   }
 
-  form.addEventListener('change', () => {
+  query.addEventListener('input', restore);
+  form.addEventListener('change', event => {
+    if (event.target === query) return;
     setHash(hashFromFilters(filtersFromHash('tema=' + theme.value + '&tipo=' + format.value)));
   });
-  form.addEventListener('submit', event => event.preventDefault());
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    restore();
+    message.focus();
+    message.scrollIntoView({ block: 'start' });
+  });
   form.addEventListener('reset', event => {
     event.preventDefault();
+    query.value = '';
     setHash('');
+    query.focus();
   });
   window.addEventListener('popstate', restore);
   window.addEventListener('hashchange', restore);
@@ -92,15 +132,42 @@ import { formats, guides, themes } from '../../editorial/catalog';
   form.hidden = false;
 </script>
 <style>
-  .inner { padding-bottom: 3rem }
-  form { display: flex; align-items: end; gap: 1.25rem; margin-top: 2.5rem; flex-wrap: wrap }
-  label { display: grid; gap: .5rem; min-width: 0; max-width: 100%; font-weight: 600 }
-  select { border: 1px solid var(--muted); border-radius: var(--r1); min-height: 48px; min-width: 0; max-width: 100%; padding: .5rem 2rem .5rem .875rem; background: white; font-weight: 400 }
+  .spotlight { background: var(--ink); color: white }
+  .feature { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; gap: 4rem; padding-block: clamp(2rem, 5vw, 5rem) }
+  .intro { color: var(--light); font-size: 1.125rem; max-width: 32rem }
+  .highlight { color: var(--gold); font-weight: 600; margin-block: 3rem 1rem }
+  .spotlight h2 { font-size: clamp(1.375rem,2.2vw,2rem); line-height: 1.3; text-wrap: balance }
+  .spotlight a { text-decoration: none }
+  .spotlight a:hover { text-decoration: underline; text-underline-offset: .2em }
+  .spotlight a:focus-visible { outline-color: var(--gold) }
+  .spotlight a :global(svg) { display: inline-block; vertical-align: middle; color: var(--gold); margin-inline-start: .625rem }
+  .cover-image { position: relative; aspect-ratio: 6/5; overflow: clip; border-radius: var(--r1); color: var(--gold) }
+  .cover-image :is(svg,img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+  .cover-image img { filter: grayscale(1) }
+  form { padding-block: 2.5rem }
+  fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--line) }
+  fieldset label { position: relative; cursor: pointer }
+  fieldset input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; width: 100%; height: 100% }
+  fieldset span { display: block; padding: .875rem clamp(.5rem,2vw,1.5rem); border-bottom: 4px solid transparent; font-weight: 600 }
+  fieldset input:checked + span { border-color: var(--gold) }
+  fieldset input:focus-visible + span { outline: 2px solid var(--teal); outline-offset: 1px }
+  @media (forced-colors: active) { fieldset input:checked + span { border-color: Highlight } }
+  .controls { display: flex; align-items: end; gap: 1.25rem; margin-top: 1.75rem; flex-wrap: wrap }
+  .controls label { display: grid; gap: .5rem; min-width: 0; max-width: 100%; font-weight: 600 }
+  .query { flex: 1 1 16rem }
+  select, .query input { border: 1px solid var(--muted); border-radius: var(--r1); min-height: 48px; min-width: 0; width: 100%; padding: .5rem .875rem; background: white; font-weight: 400 }
   .related { padding-block: clamp(2.5rem,5vw,4.5rem) }
   .cards { margin-top: 2rem }
   .empty { color: var(--light); margin-top: 1rem }
+  #leituras { scroll-margin-top: 7rem }
+  @media (width < 992px) {
+    .controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+    .feature { gap: 2rem }
+  }
   @media (width < 768px) {
-    form { display: grid; grid-template-columns: minmax(0,1fr) }
-    select { width: 100%; padding-inline-end: .5rem }
+    .feature, .controls { grid-template-columns: minmax(0,1fr) }
+    .cover-image { aspect-ratio: 2/1 }
+    .highlight { margin-top: 2rem }
+    select { padding-inline-end: .5rem }
   }
 </style>

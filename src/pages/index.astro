@@ -7,35 +7,37 @@ import { FileText, FilePlus, Tag, Receipt, Ship, Warehouse, Truck, RotateCcw, Cl
 import '../styles/home.css';
 const invoice = audit('base');
 const data = [
-  [invoice.rows.length, 'itens faturados'],[invoice.alerts, 'diferenças a conferir'],[invoice.confirmed, 'créditos comprovados']
+  [invoice.rows.length, 'itens de frete e serviços na fatura de importação'],[invoice.alerts, 'diferenças que exigem documentos adicionais para a revisão'],[invoice.confirmed, 'créditos comprovados por um abatimento na próxima fatura']
 ] as const;
-const totals = [[invoice.billed,'Total cobrado'],[invoice.expected,'Previsto no exemplo'],[invoice.flagged,'A conferir'],[invoice.confirmed,'Crédito comprovado']] as const;
+const totals = [[invoice.billed,'Valor total da fatura de transporte'],[invoice.expected,'Custo previsto em contrato'],[invoice.flagged,'Diferenças a conferir na fatura'],[invoice.confirmed,'Crédito confirmado por abatimento']] as const;
 const belt = [['Contrato',FileText],['Aditivo',FilePlus],['Tarifa',Tag],['Fatura',Receipt],['Embarque',Ship],['Terminal',Warehouse],['Retirada',Truck],['Devolução',RotateCcw],['Revisão',ClipboardCheck],['Crédito',Coins]] as const;
 const benefits = [
-  ['Confira o frete na moeda do contrato.', 'O contrato indica US$ 2.400 e a fatura traz US$ 2.520. Veja como a taxa combinada muda a diferença em reais no exemplo.',
-    ['Tarifa válida para a rota','Vigência do acordo','Câmbio da operação','Aditivo a confirmar'],'Ver a conta do frete','/exemplo#frete','tarifa'],
-  ['Quanto precisa voltar para cobrir o custo da análise?', 'Separe o gasto que você consegue verificar, a parcela em dúvida e o crédito que de fato espera receber.',
-    ['Despesa coberta','Diferença por valor','Crédito estimado','Custo total do projeto'],'Simular impacto','/simulador','retorno'],
-  ['Saiba qual comprovante pedir ao terminal.', 'Duas cobranças têm o mesmo valor. Antes de questionar a segunda, descubra se o terminal registrou dois serviços para o mesmo contêiner.',
+  ['O frete e o câmbio', 'O contrato prevê US$ 2.400, mas a fatura cobra US$ 2.520. Com o câmbio de R$ 5 por dólar, a diferença chega a R$ 600. Verifique se há aditivo para a tarifa na data do embarque.',
+    ['Tarifa válida para a rota','Vigência do acordo','Câmbio da operação','Aditivo a confirmar'],'Ver conta','/exemplo#frete','tarifa'],
+  ['Vale a pena?', 'Separe a despesa coberta pela auditoria, o valor que ainda está em discussão e o crédito que você espera receber. Depois, compare a estimativa de retorno com o custo da análise para saber quanto precisa voltar.',
+    ['Despesa coberta pela conferência','Diferença a conferir','Crédito estimado','Custo da análise e da implantação'],'Simular impacto','/simulador','retorno'],
+  ['Uma ou duas cobranças?', 'Duas movimentações custam R$ 920 cada. Para saber se as duas são devidas, confira se o terminal registrou dois serviços distintos para o mesmo contêiner, nessa viagem. Compare as datas e as ordens de serviço.',
     ['Identificação do contêiner','Data e hora','Serviço executado','Registro do segundo evento'],'Ver evidências','/exemplo#movimentacao','movimentacao'],
 ] as const;
 const roles = [
-  ['financas','Finanças','Refaça a conta e separe o crédito já confirmado das diferenças em aberto.'],
-  ['logistica','Logística','Volte à retirada do contêiner e encontre o registro que explica cada diária.'],
-  ['compras','Compras','Confira a versão da tarifa e descubra quem aprovou o serviço adicional.'],
-  ['direcao','Direção','Compare rotas de escopo semelhante e defina quando vale ampliar a análise.'],
+  ['financas','Finanças','Refaça a conta e separe os créditos já confirmados dos valores de frete que ainda estão em discussão.'],
+  ['logistica','Logística','Confira as datas de retirada e devolução do contêiner para explicar o valor de cada diária cobrada.'],
+  ['compras','Compras','Confira a tarifa vigente na data do embarque e identifique quem autorizou o serviço no porto.'],
+  ['direcao','Direção','Compare rotas semelhantes e veja quando ampliar a análise para outros embarques.'],
 ];
+const decisionLines = ['frete','movimentacao','demurrage','sem-recibo'] as const;
 const decisions = [
-  ['navio','Frete','A diferença de US$ 120 equivale a R$ 600 no exemplo. Antes de questionar a tarifa, compras precisa verificar se havia um aditivo aplicável ao embarque.','Tarifa contratada','F1.1 e C1 §1'],
+  ['navio','Frete','Os US$ 120 de diferença equivalem a R$ 600. Antes de contestar, a equipe de compras precisa ver se um aditivo mudou a tarifa da rota.','Tarifa contratada','F1.1 e C1 §1'],
   ['guindaste','Terminal','A fatura traz duas movimentações de R$ 920. Se aparecer um segundo registro válido, o valor total a conferir cai de R$ 1.870 para R$ 950.','Serviço adicional','F1.2, F1.3 e E1.a'],
   ['patio','Diárias','O contrato fictício concede dois dias livres em um intervalo de três. A fatura traz duas diárias e a contagem do exemplo sustenta uma.','Prazo livre','F1.4 e E1.b'],
-  ['portao','Devolução','Sem o comprovante de devolução, os R$ 250 ficam fora da comparação. A equipe precisa encontrar a data antes de dizer se a cobrança está correta.','Evidência ausente','F1.5 sem E1.c'],
+  ['portao','Devolução','Sem o recibo de devolução, R$ 250 ficam fora da conta. A equipe precisa da data para saber se a cobrança está correta.','Evidência ausente','F1.5 sem E1.c'],
 ];
 ---
 <Layout title="Bordak | Auditoria de fretes de importação" description="Compare contratos, faturas e eventos do terminal. Refaça a conta de um frete marítimo, explore um exemplo e avalie o retorno da conferência.">
   <section class="shell dark opening" data-ref="H.cap">
+    <div class="mobile-grain" data-ref="H.mobilePattern" aria-hidden="true"></div>
     <div class="artboard" data-ref="H.art" aria-hidden="true">
-      <div class="hero-grain" data-ref="H.pattern"></div><div class="mobile-grain" data-ref="H.mobilePattern"></div>
+      <div class="hero-grain" data-ref="H.pattern"></div>
       <div class="hero-scene" data-ref="H.boxArt"><picture>
         <source media="(min-width:768px)" srcset="/images/operacao.svg"/>
         <img data-ref="H.heroImg" src="/images/empty.svg" width="1920" height="1322" alt="" fetchpriority="high"/>
@@ -43,10 +45,10 @@ const decisions = [
     </div>
     <div class="gutter" data-ref="H.gutter"><div class="bound" data-ref="H.frame"><div class="pitch" data-ref="H.herotext">
       <h1 data-ref="H.firstTitle"><span>Sua fatura de</span> <span>frete bate com</span> <span>o contrato?</span></h1>
-      <p class="copy" data-ref="H.subtitle">Compare a tarifa negociada com a fatura e os registros do embarque. Veja quais cobranças ainda precisam de explicação.</p>
+      <p class="copy" data-ref="H.subtitle">Compare a tarifa negociada com a fatura e os registros do embarque. Descubra quais cobranças precisam de revisão.</p>
       <div class="actions" data-ref="H.ctas">
-        <Action label="Solicitar diagnóstico" href="/contato" reference="H.primary" position="hero"/>
-        <Action label="Ver exemplo de auditoria" short="Ver exemplo" href="/exemplo" secondary reference="H.secondary" position="hero"/>
+        <Action label="Diagnóstico" href="/contato" reference="H.primary" position="hero"/>
+        <Action label="Explorar o exemplo" short="Ver exemplo" href="/exemplo" secondary reference="H.secondary" position="hero"/>
       </div>
     </div></div></div>
   </section>
@@ -59,13 +61,13 @@ const decisions = [
       </div>
       <span class="fade" data-ref="H.fade" aria-hidden="true"></span>
     </div>
-    <button class="pause" aria-label="Pausar faixa" hidden><Pause size={16} aria-hidden="true"/><Play size={16} aria-hidden="true"/></button>
+    <button type="button" class="pause" aria-label="Pausar faixa" hidden><Pause size={16} aria-hidden="true"/><Play size={16} aria-hidden="true"/></button>
   </section>
   <section class="shell plain"><div class="gutter"><div class="bound">
     <div class="side issue" data-first="art" data-ref="H.issue">
       <div class="side-copy" data-ref="H.issueText">
-        <h2 data-ref="H.issueH">O preço está no contrato. A explicação pode estar no terminal.</h2>
-        <p class="copy" data-ref="H.issueP">Uma diária depende das datas de retirada e devolução. Uma segunda movimentação exige outro registro. Acompanhe um embarque fictício de Xangai a Santos, da fatura ao cálculo.</p>
+        <h2 data-ref="H.issueH">Como saber se o seu frete está certo?</h2>
+        <p class="copy" data-ref="H.issueP">O custo das diárias depende das datas de retirada e devolução. O terminal precisa comprovar cada movimentação cobrada. Veja a conferência de um embarque fictício de Xangai a Santos, da fatura ao cálculo.</p>
         <dl class="figures" data-ref="H.stats">
           {data.map(([n,label],i)=><div data-ref={!i?'H.stat':undefined}><dt data-ref={!i?'H.num':undefined}>{n}</dt><dd class="copy">{label}</dd></div>)}
         </dl>
@@ -87,26 +89,26 @@ const decisions = [
   </div></div></div>
   <section class="shell dark slab spaced report" data-ref="H.report">
     <div class="gutter"><div class="bound center">
-      <h2>Como conferir uma cobrança sem perder a origem da conta</h2>
-      <p class="copy">Conheça o método de revisão, os documentos que sustentam cada etapa e os limites de acesso antes de avaliar uma rota.</p>
+      <h2>Veja como conferir a origem de cada cobrança</h2>
+      <p class="copy">Veja como localizar a origem da cobrança, aplicar a regra do contrato e registrar a decisão antes de contestar a fatura.</p>
       <Action secondary href="/metodo" label="Conhecer o método"/>
     </div></div>
   </section>
   <section class="shell plain spaced">
-    <div class="gutter"><div class="bound center metrics-heading"><h2>Uma fatura fictícia, quatro valores em reais</h2></div></div>
+    <div class="gutter"><div class="bound center metrics-heading"><h2>Uma fatura fictícia em quatro valores</h2></div></div>
     <div class="numbers" data-ref="H.metrics">
       <span class="glow" aria-hidden="true" data-ref="H.glow"></span>
       {totals.map(([n,caption],i)=><>
         {i>0 && <span class="metric-line" aria-hidden="true" data-ref={i===1?'H.metricLine':undefined}></span>}
         <div class="number" data-ref={!i?'H.metric':undefined}>
-          <span class="figure-value" aria-hidden="true" data-ref={!i?'H.count':undefined}>{n.toLocaleString('pt-BR')}</span>
+          <span class="figure-value" aria-hidden="true" data-ref={!i?'H.count':undefined}><span>{n.toLocaleString('pt-BR')}</span></span>
           <small data-ref={!i?'H.metricCaption':undefined}>{caption}<span class="sr-only"> {reais(n)}</span></small>
         </div>
       </>)}
     </div>
   </section>
   <section class="shell sand slab spaced" data-ref="H.desert"><div class="gutter"><div class="bound">
-    <div class="center"><h2>Quem precisa conferir cada cobrança?</h2></div>
+    <div class="center"><h2>Quem toma as decisões sobre a fatura?</h2></div>
     <div class="roles" data-ref="H.teams">
       {roles.map(([id,title,description],i)=><div class="rolebox" data-ref={!i?'H.rolebox':undefined}>
         <div class="role-art" data-ref={!i?'H.role':undefined}><img src={'/images/'+id+'.svg'} width="260" height="363" alt="" loading="lazy" data-ref={!i?'H.roleImage':undefined}/></div>
@@ -118,10 +120,10 @@ const decisions = [
   <section class="cases spaced" data-ref="H.slider" aria-roledescription="carrossel" aria-labelledby="decisoes">
     <div class="gutter"><div class="bound" data-ref="H.quotes">
       <div class="lead-row" data-ref="H.heading">
-        <h2 id="decisoes">Quatro decisões em uma fatura fictícia</h2>
+        <h2 id="decisoes">Decisões de auditoria</h2>
         <div class="arrows" data-ref="H.arrows" hidden>
-          <button class="arrow" aria-label="Decisão anterior" data-ref="H.arrow" disabled><ArrowLeft size={25} aria-hidden="true"/></button>
-          <button class="arrow" aria-label="Próxima decisão"><ArrowRight size={25} aria-hidden="true"/></button>
+          <button type="button" class="arrow" aria-label="Decisão anterior" data-ref="H.arrow" disabled><ArrowLeft size={25} aria-hidden="true"/></button>
+          <button type="button" class="arrow" aria-label="Próxima decisão"><ArrowRight size={25} aria-hidden="true"/></button>
         </div>
         <span role="status" class="sr-only" id="slide-status"></span>
       </div>
@@ -131,8 +133,13 @@ const decisions = [
             <img data-ref={!i?'H.photo':undefined} src={'/images/'+file+'.webp'} width="620" height="620" loading="lazy" alt=""/>
             <div class="decision" data-ref={!i?'H.quote':undefined}>
               <h3 class="label" data-ref={!i?'H.tag':undefined}>{tag}</h3>
-              <p class="voice" data-ref={!i?'H.voice':undefined}>{voice}</p>
-              <div class="author" data-ref={!i?'H.author':undefined}><p><strong>{name}</strong><br/><span>EX-01 · {source}</span></p></div>
+              <p class="voice" data-ref={!i?'H.voice':undefined}>{voice}{i===3 && <span class="dates"> Com o recibo, a conta fecha em uma diária. A retirada ocorreu em 04/04 e a devolução em 08/04, após três dias livres.</span>}</p>
+              <dl class="reconciliation">
+                <div><dt>{i===3?'Cobrado':'Faturado'}</dt><dd>{['US$ 2.520','R$ 1.840','2 diárias','R$ 250'][i]}</dd></div>
+                <div><dt>{i===3?'Falta':'Referência'}</dt><dd>{['US$ 2.400','R$ 920','1 diária','Devolução'][i]}</dd></div>
+                <div><dt>{i===3?'Situação':'A conferir'}</dt><dd>{['R$ 600','R$ 920','R$ 350','Sem prova'][i]}</dd></div>
+              </dl>
+              <div class="author" data-ref={!i?'H.author':undefined}><p><a href={'/exemplo#'+decisionLines[i]}><strong>{name}</strong><ArrowRight size={16} aria-hidden="true" /></a><br/><span>EX-01 · {source}</span></p></div>
             </div>
           </article>)}
       </div></div>
@@ -141,9 +148,9 @@ const decisions = [
   <section class="shell ending" data-ref="H.cta">
     <div class="artboard" aria-hidden="true"><div class="end-veil" data-ref="H.ctaShade"></div></div>
     <div class="gutter"><div class="bound" data-ref="H.ctaGrid"><div class="end-copy" data-ref="H.ctaText">
-      <h2 data-ref="H.ctaH">Qual cobrança merece a primeira análise?</h2>
-      <p class="copy">Indique o que sua empresa precisa conferir. A equipe avaliará se cabe uma conversa sobre a rota.</p>
-      <Action href="/contato" label="Solicitar diagnóstico" reference="H.ctaBtn" position="end"/>
+      <h2 data-ref="H.ctaH">Que parte da sua fatura merece revisão?</h2>
+      <p class="copy">Escolha uma rota de importação e prepare o pedido de diagnóstico da sua empresa.</p>
+      <Action href="/contato" label="Diagnóstico" reference="H.ctaBtn" position="end"/>
     </div></div></div>
   </section>
 </Layout>

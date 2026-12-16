@@ -47,3 +47,6 @@ playwright-report/
 test-results/
 .lighthouseci/
 *.sqlite*
+
+# Builds instalados para o serviço pessoal do macOS
+.local-releases/

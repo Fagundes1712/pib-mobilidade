@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { guides } from '../editorial/catalog';
 const paths = [
   '/',
   '/empresa',
@@ -10,9 +11,7 @@ const paths = [
   '/contato',
   '/seguranca',
   '/conteudos',
-  '/conteudos/custos-de-importacao',
-  '/conteudos/demurrage-e-detention',
-  '/conteudos/automacao-documental',
+  ...guides.map(({ slug }) => '/conteudos/' + slug),
 ];
 export const GET: APIRoute = ({ site }) =>
   new Response(

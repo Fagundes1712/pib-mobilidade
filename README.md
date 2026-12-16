@@ -63,3 +63,29 @@ Para preservar uma instalação, encerre o servidor antes de fazer uma cópia pr
 A configuração padrão é local. Somente defina `PUBLIC_SITE_URL` durante o build com uma origem HTTPS institucional autorizada. O valor habilita as referências canônicas e o mapa de páginas indexáveis. Isso não torna o serviço local apto a receber tráfego externo.
 
 O recebimento de dados reais depende da identificação do controlador, de um canal de atendimento, de regras de retenção e de aprovação institucional. A distribuição pública também requer TLS, validação da origem de produção, cookies seguros, armazenamento e chaves gerenciados, permissões separadas, monitoramento e recuperação verificada. Os adaptadores de entrega precisam ser homologados com os respectivos provedores antes de ativar a fila.
+
+## Serviço pessoal no macOS
+
+Use Node.js 24.14 ou superior. Com a sessão gráfica aberta, execute os comandos abaixo no repositório para instalar ou atualizar o site local. A porta 4321 deve estar livre ou pertencer à instalação anterior da Bordak.
+
+```sh
+npm ci
+npm run check
+npm run build
+npm run test:markup
+npm test
+npm run test:e2e
+npm run test:budgets
+npm run local:install
+npm run local:status
+```
+
+O instalador copia o build, o servidor e o catálogo de formulários para uma versão privada em `.local-releases/`. O serviço usa Node.js diretamente, em `127.0.0.1:4321`. Compilar ou editar o site não troca a versão ativa. A instalação usa o LaunchAgent pessoal `com.bordak.local`, inicia no login e reinicia após o processo terminar. O Mac precisa estar ligado, acordado e com a sessão iniciada. Uma reinicialização do processo pode interromper o acesso por alguns segundos.
+
+O comando de status verifica o registro, o processo, a prontidão e a correspondência do HTML inicial com a versão instalada. Consulte também [prontidão](http://localhost:4321/health/ready). Se necessário, consulte o estado local com `launchctl print gui/$(id -u)/com.bordak.local`. A instalação restaura a configuração anterior se a nova versão não responder à verificação de conteúdo. Para recuar a uma versão compatível, recompile a revisão desejada e reinstale. Use `npm run local:remove` para descarregar o agente e remover o início automático. Os dados privados e as cópias instaladas ficam preservados. Para usar um servidor manual simultâneo, escolha outra porta e um diretório de dados isolado.
+
+## Preço e demonstração
+
+A proposta comercial é em dólares americanos, sob consulta. Ela combina plataforma e volume, sem percentual sobre economias. Nenhum preço foi predefinido. A ferramenta opcional de câmbio do simulador preserva a unidade e a data informadas pelo visitante e calcula o equivalente em reais somente para o estudo de retorno. A fatura fictícia EX-01, a taxa de câmbio contratual daquele exemplo e os cenários do simulador são independentes da proposta.
+
+A biblioteca inclui filtros de artigos e guias, busca local e leituras relacionadas. O exemplo oferece três cenários, explicação por cobrança, minuta e exportação. Os testes percorrem os caminhos diretos, os controles ampliados, a integridade de rotas, o acesso pelo teclado e os cálculos. A validação de marcação cobre as páginas geradas e os estilos em CSS e Astro.

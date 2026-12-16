@@ -8,6 +8,7 @@ import { ArrowUpRight } from '@lucide/astro'
     <div class="contact-copy">
       <h1>Qual cobrança merece a primeira análise?</h1>
       <p>Comece pela sua operação. O volume de embarques e a dúvida principal ajudam a definir quais tarifas, documentos e eventos conferir.</p>
+      <p class="quote"><strong>Preço sob consulta em US$</strong><br/>A proposta inclui plataforma e volume. A Bordak não cobra percentual sobre a economia.</p>
       <a href="/exemplo">Ver exemplo de auditoria <ArrowUpRight size={19} aria-hidden="true"/></a>
     </div>
     <div class="contact-form">
@@ -31,9 +32,10 @@ import { ArrowUpRight } from '@lucide/astro'
 </Layout>
 <style>
   .contact-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);align-items:stretch;overflow:hidden;background:var(--paper-2)}
-  .contact-copy{background:linear-gradient(180deg,#212121 24%,#212121e6 50%,#21212120 100%),url('/images/terminal.webp') center bottom/cover no-repeat,var(--coal);color:white;padding:clamp(36px,6vw,112px) clamp(28px,5vw,90px)}
+  .contact-copy{background:linear-gradient(180deg,#212121 24%,#212121ee 62%,#212121a8 100%),url('/images/terminal.webp') center bottom/cover no-repeat,var(--coal);color:white;padding:clamp(36px,6vw,112px) clamp(28px,5vw,90px)}
   .contact-copy h1{font-size:clamp(2.4rem,4.2vw,4rem);max-width:15ch;line-height:1.15;letter-spacing:-.025em}
   .contact-copy p{font-size:clamp(1rem,1.36vw,1.25rem);color:#e6e6e6;max-width:44ch}
+  .contact-copy .quote{margin-top:24px;font-size:1rem;color:white}
   .contact-copy a{display:inline-flex;gap:8px;align-items:center;min-height:44px;margin-top:24px;color:var(--gold);font-weight:600;text-underline-offset:4px}
   .contact-form{max-width:730px;padding:clamp(32px,4vw,76px) clamp(24px,4.2vw,80px)}
   .contact-help{color:var(--muted);margin-top:10px}

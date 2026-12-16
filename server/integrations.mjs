@@ -3,7 +3,7 @@
  * configured by the local HTTP entry point. A worker cannot regard an
  * unconfigured service as a successful delivery.
  */
-import { Rejection } from './contract.mjs';
+import { Rejection, retention } from './contract.mjs';
 
 const routes = {
   crm: 'crm',
@@ -64,7 +64,10 @@ export function transition(queue, { id, from, to, proof, operator }) {
       !required[to].every((field) => proof?.[field] === true)
     )
       throw new Rejection(422);
-    const request = sql("SELECT id FROM requests WHERE kind='diagnosticos' AND id=?").get(id);
+    const request = sql("SELECT id FROM requests WHERE kind='diagnosticos' AND id=? AND created>?").get(
+      id,
+      queue.clock() - retention.request,
+    );
     if (!request) throw new Rejection(404);
     const last = sql(
       "SELECT event FROM activity WHERE record=? AND event LIKE 'stage:%' ORDER BY rowid DESC LIMIT 1",
@@ -86,15 +89,28 @@ function materialize(queue, job) {
     const row = sql('SELECT * FROM subscribers WHERE cycle=?').get(job.record);
     if (!row || !row.data) return;
     const optIn = job.kind === 'newsletter_confirmation';
-    if (optIn ? row.status !== 'pending' || row.expires <= clock() : row.status !== 'active') return;
+    if (
+      optIn
+        ? row.status !== 'pending' || row.expires <= clock()
+        : row.status !== 'active' || row.updated <= clock() - retention.subscriber
+    )
+      return;
     const data = unseal(row.cycle, row.data);
     if (blocked(data.email)) return;
     return { recipient: data.email, code: optIn ? data.code : data.withdrawal, template: job.kind };
   }
-  const row = sql('SELECT * FROM requests WHERE id=?').get(job.record);
+  const row = sql('SELECT * FROM requests WHERE id=? AND created>?').get(
+    job.record,
+    clock() - retention.request,
+  );
   if (!row) return;
-  if (['review', 'privacy_review'].includes(job.kind)) return { reference: job.record, score: row.score };
+  if (job.kind === 'privacy_review') return { reference: job.record, score: null };
   const data = unseal(row.id, row.data);
+  if (job.kind === 'review') {
+    const points = { 0: 0, '1-49': 10, '50-199': 25, '200+': 40 }[data.embarques_mes] ?? 0;
+    const score = points + (data.prioridade && data.prioridade !== 'outro' ? 20 : 0);
+    return { reference: job.record, score };
+  }
   if (job.kind === 'crm')
     return {
       externalId: row.id,

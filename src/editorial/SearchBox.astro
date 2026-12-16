@@ -3,6 +3,8 @@ import { Search, X } from '@lucide/astro';
 
 interface Props { id: string; directory?: string }
 const { id, directory } = Astro.props;
+const resultsTitle = directory ? 'Resultados no diretório' :
+  id === 'busca-mobile' ? 'Resultados no menu' : 'Resultados da pesquisa';
 ---
 <form role="search" aria-label="Buscar no site" class="local-search" data-track="search"
   data-directory={directory} autocomplete="off" hidden>
@@ -15,8 +17,8 @@ const { id, directory } = Astro.props;
   </div>
   <p id={id + '-hint'} class="sr-only">Busque por assunto ou documento.</p>
   <section class="matches" aria-labelledby={id + '-count'} hidden>
-    <h2 id={id + '-count'} tabindex="-1" aria-live="polite"></h2>
-    <ul role="list"></ul>
+    <h2 id={id + '-count'} tabindex="-1" aria-live="polite">{resultsTitle}</h2>
+    <ul></ul>
     <button type="button" data-more hidden>Mostrar mais resultados</button>
     <button type="button" data-retry hidden>Tentar novamente</button>
     <a href="/conteudos" data-guides hidden>Ver guias</a>
@@ -46,6 +48,7 @@ const { id, directory } = Astro.props;
     const reset = form.querySelector<HTMLButtonElement>('[type="reset"]')!;
     const panel = form.querySelector('section')!;
     const heading = form.querySelector('h2')!;
+    const initialTitle = heading.textContent;
     const list = form.querySelector('ul')!;
     const more = form.querySelector<HTMLButtonElement>('[data-more]')!;
     const retry = form.querySelector<HTMLButtonElement>('[data-retry]')!;
@@ -57,6 +60,7 @@ const { id, directory } = Astro.props;
       revision++;
       reset.hidden = !field.value;
       panel.hidden = true;
+      heading.textContent = initialTitle;
       if (directory) directory.hidden = false;
       list.replaceChildren();
       more.hidden = retry.hidden = guides.hidden = true;
