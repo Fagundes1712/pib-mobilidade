@@ -1,7 +1,11 @@
 ---
-import Layout from '../layouts/Layout.astro';
+import Meta from '../layouts/Meta.astro';
 import Example from '../finance/Example.astro';
 ---
-<Layout title="Exemplo de auditoria de fretes" description="Acompanhe um embarque fictício de Xangai a Santos. Refaça o cálculo de cinco cobranças e veja o que muda quando o terminal apresenta outro comprovante.">
-  <Example />
-</Layout>
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <Meta title="Exemplo de auditoria de fretes" description="Investigue cinco cobranças de uma importação fictícia, acompanhe a contestação e a baixa de créditos e compare doze embarques de Xangai a Santos." />
+  </head>
+  <body><Example /></body>
+</html>

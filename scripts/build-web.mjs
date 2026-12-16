@@ -3,11 +3,13 @@ import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { strict as assert } from 'node:assert';
+import { downloadName, verifyDownloads } from '../server/downloads.mjs';
 
 const origin = process.env.PUBLIC_SITE_URL || 'https://bordak.zippycairn256.chatgpt.site';
 const address = new URL(origin);
 assert(address.protocol === 'https:' && address.origin === origin, 'Use a origem HTTPS sem caminho.');
 const output = 'dist-web';
+verifyDownloads('public');
 assert(!lstatSync(output, { throwIfNoEntry: false })?.isSymbolicLink());
 execFileSync('npm', ['run', 'build', '--', '--outDir', output], {
   stdio: 'inherit',
@@ -23,6 +25,7 @@ for (const file of readdirSync(assets)) {
   if (/^(?:Preferences\.astro_|RequestForm\.astro_|events\.)/.test(file)) rmSync(join(assets, file));
 }
 
+verifyDownloads(output);
 const files = readdirSync(output, { recursive: true });
 const read = file => readFileSync(join(output, file), 'utf8');
 const html = files.filter(file => file.endsWith('.html'));
@@ -33,6 +36,7 @@ for (const file of files) {
   const stat = lstatSync(join(output, file));
   assert(!stat.isSymbolicLink() && !/(?:^|\/)\./.test(file), file);
   if (stat.isDirectory()) continue;
+  if (downloadName('/' + file)) continue;
   assert(/\.(?:html|css|js|json|svg|png|webp|avif|jpg|woff2|webmanifest|txt|xml)$/.test(file), file);
   if (!/\.(?:html|css|js|json|xml)$/.test(file)) continue;
   const body = read(file);

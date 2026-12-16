@@ -15,7 +15,7 @@ const areas = [
       {
         id: 'role-01', title: 'CFO', question: 'Em que documento o crédito é reconhecido?',
         evidence: 'Conciliação entre o alerta, o ajuste do fornecedor e o lançamento no sistema oficial.',
-        example: 'Compare os três alertas da fatura com o total de créditos comprovados. No EX-01, nenhum alerta tem baixa financeira.',
+        example: 'Compare os três alertas da fatura com o total de créditos comprovados. Na abertura do EX-01, nenhum alerta tem baixa financeira.',
         anchor: 'evidencias', link: 'Conferir a posição da fatura',
       },
       {
@@ -47,7 +47,7 @@ const areas = [
         id: 'role-05', title: 'Gestão de importação', question: 'Em qual sistema está o recibo de devolução?',
         evidence: 'Lista de comprovantes por embarque, com origem, data e lacunas de documentação.',
         example: 'Sem a data final, a diária de R$ 250 fica fora da comparação até que a equipe obtenha o recibo.',
-        anchor: 'diarias', link: 'Simular a falta do comprovante',
+        anchor: 'sem-recibo', link: 'Simular a falta do comprovante',
       },
       {
         id: 'role-06', title: 'Gestão de operações', question: 'Quem resolve casos sem documento?',
@@ -91,7 +91,7 @@ const areas = [
         id: 'role-10', title: 'COO', question: 'Qual passagem de responsabilidade atrasa o fechamento?',
         evidence: 'Linha do tempo de cada pendência, com responsável, prazo de retorno e motivo de bloqueio.',
         example: 'Quando a data de devolução está ausente, a equipe pode concluir outras linhas enquanto aguarda o recibo.',
-        anchor: 'diarias', link: 'Identificar a pendência documental',
+        anchor: 'sem-recibo', link: 'Identificar a pendência documental',
       },
       {
         id: 'role-11', title: 'Diretoria de cadeia de suprimentos', question: 'Quais diferenças de serviço impedem comparar duas rotas?',

@@ -172,6 +172,19 @@ test('integridade de rotas, imagens e fragmentos', async ({ page, baseURL }) => 
       if (url.origin === baseURL) links.add((url.pathname.replace(/\/$/, '') || '/') + url.hash);
     }
   }
+  // Cada documento público deve estar na lista aprovada e ser servido com o tipo correto.
+  for (const path of readdirSync('dist/downloads')) {
+    const url = '/downloads/' + path;
+    const response = await page.request.get(url);
+    expect(response.status(), url).toBe(200);
+    expect(response.headers()['content-type']).toBe(
+      path.endsWith('.pdf')
+        ? 'application/pdf'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    expect(links.has(url)).toBe(true);
+    targets.add(url);
+  }
   await page.goto('/conteudos');
   for (const select of ['#tema option', '#tipo input']) {
     const field = select.split(' ')[0].slice(1);

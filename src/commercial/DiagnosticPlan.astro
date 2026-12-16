@@ -1,53 +1,26 @@
 ---
-import { Download } from '@lucide/astro';
+import { ArrowUpRight, Download } from '@lucide/astro';
+import { planFor } from '../finance/case/roteiro.mjs';
 
-const priorities = [
-  {
-    id: 'tarifa',
-    label: 'Tarifa de frete',
-    checks: [
-      'Separe a cotação aceita, o contrato e os aditivos que valiam no embarque.',
-      'Confira a rota, a moeda, o tipo de contêiner e a unidade de cobrança na fatura.',
-      'Refaça a conta com a tarifa e o câmbio previstos no acordo.',
-    ],
-    next: 'Peça à equipe de Compras que confirme qual tabela justifica a tarifa faturada.',
-  },
-  {
-    id: 'servico',
-    label: 'Serviço repetido',
-    checks: [
-      'Agrupe as cobranças pelo contêiner, pelo prestador e pelo serviço.',
-      'Relacione cada cobrança a uma ordem de serviço, com data e horário.',
-      'Verifique se houve outra movimentação autorizada antes de concluir que há repetição.',
-    ],
-    next: 'Peça à equipe de Logística o registro do segundo serviço. Se faltar, solicite a comprovação ao prestador.',
-  },
-  {
-    id: 'diarias',
-    label: 'Sobre-estadia',
-    checks: [
-      'Confirme os dias livres e a regra para contar o primeiro e o último dia.',
-      'Localize os registros de entrada, retirada e devolução do contêiner vazio.',
-      'Confira se o contrato separa os prazos dentro e fora do terminal. Aplique a tarifa de cada período.',
-    ],
-    next: 'Compare a sua contagem com a memória de cálculo do armador. Mantenha em aberto os dias sem evidência.',
-  },
-  {
-    id: 'documentos',
-    label: 'Documento ausente',
-    checks: [
-      'Vincule a fatura ao conhecimento de embarque e ao número do contêiner.',
-      'Identifique o evento sem comprovante e a cobrança que depende dele.',
-      'Separe essa cobrança do total comparável até confirmar a evidência.',
-    ],
-    next: 'Solicite ao responsável pelo evento um registro com local, data e identificação do contêiner.',
-  },
-];
-const scopes = [
-  { id: 'embarque', label: 'Um embarque', note: 'Reúna as faturas do mesmo embarque e marque a linha que originou a dúvida.' },
-  { id: 'rota', label: 'Uma rota', note: 'Compare embarques com a mesma origem, destino e tipo de equipamento. Separe as vigências de cada tarifa.' },
-  { id: 'periodo', label: 'Um período', note: 'Defina as datas de início e fim. Agrupe os embarques por prestador para localizar cobranças recorrentes.' },
-];
+const priorities = Object.entries({
+  tarifa: 'frete',
+  servico: 'movimentacao',
+  diarias: 'demurrage',
+  documentos: 'sem-recibo',
+}).map(([id, anchor]) => ({ id, anchor, label: planFor(id, 'embarque').focus }));
+
+const scopes = ['embarque', 'rota', 'periodo'].map(id => ({
+  id,
+  label: planFor('tarifa', id).scope,
+}));
+
+// O HTML contém todos os roteiros. Os seletores de rádio também funcionam sem JavaScript.
+const plans = priorities.flatMap(priority => scopes.map(scope => ({
+  priority: priority.id,
+  scope: scope.id,
+  href: '/exemplo#' + priority.anchor,
+  guide: planFor(priority.id, scope.id),
+})));
 ---
 <div id="diagnostic-plan">
   <h2>Preparar diagnóstico</h2>
@@ -76,15 +49,24 @@ const scopes = [
   </fieldset>
   <div class="result" aria-live="polite">
     <h3>Seu roteiro de conferência</h3>
-    {scopes.map(item => (
-      <p data-scope={item.id}><strong>{item.label}</strong> · {item.note}</p>
-    ))}
-    {priorities.map(item => (
-      <div data-priority={item.id}>
-        <h4>{item.label}</h4>
-        <ol>{item.checks.map(check => <li>{check}</li>)}</ol>
-        <p><strong>Próximo passo</strong> · {item.next}</p>
-      </div>
+    {plans.map(({ priority, scope, href, guide }) => (
+      <article data-priority={priority} data-scope={scope}>
+        <p class="context">{guide.scope} · Equipe de {guide.owner}</p>
+        <h4>{guide.focus}</h4>
+        <p>{guide.goal}</p>
+        <h5>Documentos</h5>
+        <ul>{guide.documents.map((item: string) => <li>{item}</li>)}</ul>
+        <h5>O que verificar</h5>
+        <ol>{guide.checks.map((check: string) => <li>{check}</li>)}</ol>
+        <div class="decision">
+          <h5>Critério de decisão</h5>
+          <p>{guide.decision}</p>
+          <h5>Entrega</h5>
+          <p>{guide.deliverable}</p>
+        </div>
+        <p class="case"><strong>Exemplo fictício</strong><br/>{guide.caseRef}</p>
+        <a href={href}>Ver item na auditoria <ArrowUpRight size={17} aria-hidden="true"/></a>
+      </article>
     ))}
   </div>
   <button type="button" id="plan-download" class="btn" hidden>
@@ -94,27 +76,33 @@ const scopes = [
 </div>
 
 <script>
+  import { planFor } from '../finance/case/roteiro.mjs';
+
   const plan = document.querySelector<HTMLElement>('#diagnostic-plan');
   if (plan) {
     const button = plan.querySelector<HTMLButtonElement>('#plan-download')!;
     const status = plan.querySelector<HTMLElement>('#plan-status')!;
     plan.addEventListener('change', () => { status.textContent = ''; });
     button.addEventListener('click', () => {
-      const scope = plan.querySelector<HTMLInputElement>('input[name="plan-scope"]:checked')!.value;
-      const priority = plan.querySelector<HTMLInputElement>('input[name="plan-priority"]:checked')!.value;
-      const context = Array.from(plan.querySelectorAll<HTMLElement>('[data-scope]')).find(el => el.dataset.scope === scope);
-      const steps = Array.from(plan.querySelectorAll<HTMLElement>('[data-priority]')).find(el => el.dataset.priority === priority);
-      if (!context || !steps) return;
-      const content = [
-        'Bordak · Roteiro de conferência de fretes',
-        context.textContent,
-        '',
-        steps.querySelector('h4')!.textContent,
-        ...Array.from(steps.querySelectorAll('li'), item => '[ ] ' + item.textContent),
-        '',
-        steps.querySelector('p')!.textContent,
-      ].join('\r\n');
+      const scope = plan.querySelector<HTMLInputElement>('input[name="plan-scope"]:checked')?.value;
+      const priority = plan.querySelector<HTMLInputElement>('input[name="plan-priority"]:checked')?.value;
+      if (!scope || !priority) {
+        status.textContent = 'Escolha a cobrança e o escopo da análise.';
+        return;
+      }
       try {
+        const guide = planFor(priority, scope);
+        const content = [
+          'Bordak · Roteiro de conferência de fretes',
+          guide.scope + ' · ' + guide.focus,
+          'Equipe de ' + guide.owner,
+          guide.goal,
+          '', 'Documentos', ...guide.documents.map((item: string) => '[ ] ' + item),
+          '', 'O que verificar', ...guide.checks.map((check: string) => '[ ] ' + check),
+          '', 'Critério de decisão', guide.decision,
+          '', 'Entrega', guide.deliverable,
+          '', 'Exemplo fictício', guide.caseRef,
+        ].join('\r\n');
         const file = new Blob([content], { type: 'text/plain;charset=utf-8' });
         const link = document.createElement('a');
         const url = URL.createObjectURL(file);
@@ -150,11 +138,20 @@ const scopes = [
   input { flex-shrink: 0; width: 1rem; height: 1rem; margin: 0; accent-color: var(--teal); }
   .result { margin-block: 1.6rem; border-left: 4px solid var(--gold); background: white; padding: 1.2rem; }
   .result h3 { margin: 0; font-size: 1.2rem; }
-  .result h4 { margin-block: 1rem .45rem; color: var(--teal); font-weight: 650; }
-  .result p { margin-top: .7rem; }
-  ol { margin: 0; padding-inline-start: 1.4rem; }
-  li + li { margin-top: .55rem; }
+  .context { margin-block: .4rem .9rem; color: var(--teal); font-size: .9rem; font-weight: 600; }
+  h4 { font-size: 1.08rem; margin-block-end: .25rem; }
+  h5 { font-size: 1rem; margin-block: 1.1rem .45rem; font-weight: 650; }
+  ul, ol { margin: 0; padding-inline-start: 1.4rem; }
+  li + li { margin-top: .45rem; }
   li::marker { color: var(--teal); font-weight: 650; }
+  .decision { margin-block: 1.1rem; padding: 1rem; background: #eef8f6; border-radius: .5rem; }
+  .decision h5 { color: var(--teal); margin-block: .7rem .25rem; }
+  .decision h5:first-child { margin-top: 0; }
+  .case { font-size: .93rem; }
+  .result a {
+    display: inline-flex; align-items: center; gap: .45rem; min-height: 44px;
+    color: var(--teal); text-underline-offset: .22rem; font-weight: 600;
+  }
   #plan-download { max-width: 100%; }
   #plan-download[hidden] { display: none; }
   /* As escolhas alteram o roteiro mesmo sem JavaScript. */
@@ -167,6 +164,7 @@ const scopes = [
   #diagnostic-plan:has([value="periodo"]:checked) [data-scope]:not([data-scope="periodo"]) { display: none; }
   @media print {
     fieldset, #plan-download, #plan-status { display: none; }
-    .result { break-inside: avoid; }
+    .result a { display: none; }
+    .result, .decision { break-inside: avoid; }
   }
 </style>

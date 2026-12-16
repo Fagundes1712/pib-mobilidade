@@ -1,0 +1,110 @@
+@media print {
+  .sheet .cal {
+    grid-template-columns: 3fr 4fr;
+    gap: 17px;
+    margin: 10px 0;
+  }
+  .sheet .days {
+    margin: 5px 0;
+  }
+  .sheet .days > div {
+    padding: 7px 0;
+  }
+  .paperdocs > div {
+    display: grid;
+    grid-template-columns: 118px 1fr;
+    gap: 11px;
+    border-top: 1px solid var(--rule);
+    padding: 9px 0;
+    font-size: 9.5pt;
+  }
+  .paperdocs span {
+    display: block;
+    color: #50606d;
+  }
+  .paperdocs p {
+    margin-top: 2px;
+  }
+  .sheet .tasklist > div {
+    grid-template-columns: 112px 1fr 105px;
+    font-size: 9.5pt;
+    gap: 11px;
+    padding: 9px 0;
+  }
+  .sheet .tasklist p,
+  .sheet .owner span {
+    font-size: 9pt;
+    line-height: 1.35;
+  }
+  .sheet .owner {
+    display: grid;
+    gap: 1px;
+  }
+  .sheet .tasktag {
+    display: grid;
+    justify-content: end;
+    text-align: right;
+    gap: 2px;
+  }
+  .sheet .tasktag .state {
+    font-size: 8pt;
+    padding: 3px 7px;
+  }
+  .sheet .tasktag span + span {
+    font-size: 8.5pt;
+    color: #526071;
+  }
+
+  .sheet .tasklist + h3 + table td,
+  .sheet .tasklist + h3 + table th {
+    padding: 5px 8px;
+    text-align: right;
+    font-size: 9.2pt;
+  }
+  .sheet .tasklist + h3 + table :is(td, th):first-child {
+    text-align: left;
+  }
+  .sheet .qlead {
+    margin-top: 20px;
+  }
+  .sheet .legend {
+    font-size: 9pt;
+    margin-top: 12px;
+  }
+  .sheet .barchart {
+    margin: 7px 0;
+    gap: 10px;
+  }
+  .sheet .band svg {
+    height: 15px;
+  }
+  .sheet .xlabel {
+    font-size: 9.5pt;
+  }
+  .sheet .xlabel span {
+    font-size: 8.3pt;
+  }
+  .sheet .histprint {
+    font-size: 9.5pt;
+  }
+  .histprint th,
+  .histprint td {
+    text-align: right;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .histprint th:first-child,
+  .histprint td:first-child {
+    text-align: left;
+  }
+  .histprint th {
+    background: #f0f4f6;
+  }
+  .histprint tfoot th {
+    background: #e4f3f0;
+    color: #074f48;
+  }
+  .sheet .charges th:last-child {
+    width: 21%;
+  }
+}

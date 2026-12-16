@@ -1,6 +1,7 @@
 import { constants, lstatSync, realpathSync } from 'node:fs';
 import { open, realpath } from 'node:fs/promises';
 import { dirname, relative, resolve, sep } from 'node:path';
+import { downloadName } from './downloads.mjs';
 
 // Only the build directory itself may be a symlink. No implicit downloads of
 // project files, debugging output or arbitrary JSON/JS placed under it.
@@ -32,7 +33,9 @@ export function validateRoots(root, directory) {
 }
 
 export async function publicFile(root, path) {
-  if (!published.some((allowed) => allowed.test(path))) return;
+  if (path.startsWith('/downloads/')) {
+    if (!downloadName(path)) return;
+  } else if (!published.some((allowed) => allowed.test(path))) return;
   const filename = resolve(root, '.' + path);
   if (!filename.startsWith(root + sep)) return;
   let file;

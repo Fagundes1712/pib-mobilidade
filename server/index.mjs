@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { publicFile, publicForm, validateRoots } from './files.mjs';
+import { approvedDownload, downloadLimit, downloadName } from './downloads.mjs';
 import { createHash } from 'node:crypto';
 import { resolve, extname } from 'node:path';
 import { gzip, brotliCompress, constants } from 'node:zlib';
@@ -40,6 +41,8 @@ const mime = {
   '.ico': 'image/x-icon',
   '.gif': 'image/gif',
   '.mp4': 'video/mp4',
+  '.pdf': 'application/pdf',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 };
 const security = {
   'Content-Security-Policy':
@@ -334,6 +337,8 @@ function staticFiles(root, store) {
       const info = await handle.stat();
       const stamp = [info.dev, info.ino, info.size, info.mtimeMs, info.ctimeMs].join('-');
       const type = mime[extname(file)];
+      const download = downloadName(file);
+      if (download && info.size >= downloadLimit) return send(res, 404);
       const html = type === mime['.html'];
       const sensitive =
         status !== 200 || receiptPages.includes(path) || path.startsWith('/newsletter/') || path === '/busca';
@@ -347,7 +352,7 @@ function staticFiles(root, store) {
               : 'public, max-age=3600',
         );
       else res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-      const compressible = /^(text\/|application\/|image\/svg)/.test(type);
+      const compressible = !download && /^(text\/|application\/|image\/svg)/.test(type);
       const encoding = compressible ? accept(req.headers['accept-encoding']) : 'identity';
       if (compressible) res.setHeader('Vary', 'Accept-Encoding');
       const key = file + '|' + encoding;
@@ -357,6 +362,10 @@ function staticFiles(root, store) {
         ({ data, etag } = entry);
       } else {
         data = await handle.readFile();
+        if (download && !approvedDownload(download, data)) {
+          res.setHeader('Cache-Control', noStore);
+          return send(res, 404);
+        }
         if (status === 200 && receiptPages.includes(path) && req.method === 'GET') {
           const { bd_receipt } = cookies(req);
           if (bd_receipt && store.consumeReceipt(bd_receipt, path)) {
@@ -379,6 +388,7 @@ function staticFiles(root, store) {
           if (data.length < 2_000_000) cache.set(key, { stamp, data, etag });
         }
       }
+      if (download) res.setHeader('Content-Disposition', 'attachment; filename="' + download + '"');
       if (etag) {
         res.setHeader('ETag', etag);
         if (req.headers['if-none-match'] === etag) return send(res, 304);

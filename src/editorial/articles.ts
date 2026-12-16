@@ -22,7 +22,7 @@ export const articles: Record<Guide['slug'], Block[]> = {
   'custos-de-importacao': [
     p(
       strong(reais(base.flagged) + ' em revisão. R$ 0 em crédito comprovado.'),
-      ' Os dois valores descrevem a mesma fatura. O primeiro valor corresponde às cobranças que merecem uma investigação. O segundo mostra quanto dinheiro já voltou ao caixa da empresa. A distinção importa já na primeira reunião de fechamento. Se o financeiro registrar como economia toda cobrança em revisão, um simples comprovante de serviço pode alterar a projeção de resultado. O que muda se o terminal comprovar que houve dois serviços?',
+      ' Os dois valores descrevem a mesma fatura. O primeiro valor corresponde às cobranças que merecem uma investigação. O segundo indica quanto já foi compensado em outra fatura. A distinção importa já na primeira reunião de fechamento. Se o financeiro registrar como economia toda cobrança em revisão, um simples comprovante de serviço pode alterar a projeção de resultado. O que muda se o terminal comprovar que houve dois serviços?',
     ),
     p(
       'Para entender a diferença, acompanhe o ',
