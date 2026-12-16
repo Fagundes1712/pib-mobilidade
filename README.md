@@ -2,11 +2,17 @@
 
 Site em português do Brasil para apresentar a conferência de fretes de importação. O embarque EX-01 é fictício. A conta separa valores faturados, valores previstos, diferenças a conferir e crédito comprovado.
 
+## Acesso local
+
+[Abrir a Bordak](http://localhost:4321/) · [Explorar o exemplo](http://localhost:4321/exemplo)
+
+Esses links funcionam no computador em que o serviço Node.js está ativo. O agente do macOS inicia o serviço ao entrar na sessão do usuário.
+
 ## Site público
 
-[Abrir a Bordak](https://bordak.zippycairn256.chatgpt.site/). O site público usa hospedagem estática HTTPS independente deste computador. Não exige login. O diagnóstico gera um roteiro em TXT no navegador. Formulários locais, coleta de eventos, recibos, inscrições e arquivos de dados ficam fora da publicação.
+A versão pública usa hospedagem estática HTTPS independente deste computador. Não exige login. O diagnóstico gera um roteiro em TXT no navegador. Formulários locais, coleta de eventos, recibos, inscrições e arquivos de dados ficam fora da publicação.
 
-Com as dependências instaladas, execute `npm run build:web`. O Node.js compila o Astro, remove destinos exclusivos do Mac e valida o HTML, o CSS, os recursos e as referências internas de `dist-web/`. A origem padrão é o endereço público acima. Uma origem alternativa para os metadados e o sitemap deve ser HTTPS e sem caminho. O build pessoal continua em `dist/`.
+Com as dependências instaladas, execute `npm run build:web`. O Node.js compila o Astro, remove destinos exclusivos do Mac e valida o HTML, o CSS, os recursos e as referências internas de `dist-web/`. Por padrão, o pacote usa caminhos relativos à origem, sem domínio fixo e sem indexação. Para uma publicação indexável, defina `PUBLIC_SITE_URL` com a origem HTTPS autorizada, sem caminho nem barra final, ao executar o build. Isso configura os links canônicos, o compartilhamento e o sitemap. O build pessoal continua em `dist/`.
 
 Para atualizar, revise as alterações, execute os testes, confira o conteúdo de `dist-web/` e publique apenas o conteúdo dessa pasta na raiz do mesmo site pelo Sites. O envio ao GitHub não troca a versão hospedada. Para reverter, publique a versão salva anterior. Verifique a página inicial, os filtros, o exemplo, o download do roteiro e a busca em sessão sem autenticação.
 
